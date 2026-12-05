@@ -316,6 +316,7 @@ GameObject:
   - component: {fileID: 85699812}
   - component: {fileID: 85699813}
   - component: {fileID: 85699814}
+  - component: {fileID: 85699815}
   m_Layer: 0
   m_Name: Nutcracker
   m_TagString: Untagged
@@ -589,6 +590,23 @@ MonoBehaviour:
   - {x: -0.42, y: 0.18}
   - {x: 0.06, y: 0.08}
   - {x: 0.43, y: 0.24}
+--- !u!114 &85699815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 85699807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b1dec5e2aed4633a02581f0a5592c9c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SnowGame.GridWalkAnimation
+  stepPoseSeconds: 0.08
+  upStep: {fileID: 3479294445968059708, guid: 4faeb9287d6826445851f07d73305317, type: 3}
+  downStep: {fileID: -7228044859778573599, guid: 0e614019eed95384e8f1bf7b35ea3f37, type: 3}
+  leftStep: {fileID: 5310311765451434802, guid: 2ce4658465cd6214e88dab7866a2eada, type: 3}
+  rightStep: {fileID: 7907499633255187749, guid: c2f53dc7c8cdf234a8eb1514e4367b6e, type: 3}
 --- !u!1 &134376870
 GameObject:
   m_ObjectHideFlags: 0
@@ -2876,7 +2894,7 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
-  m_AdditionalShaderChannelsFlag: 0
+  m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
   m_SortingOrder: 12
@@ -3963,7 +3981,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2

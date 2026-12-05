@@ -26,6 +26,7 @@ namespace SnowGame
         [SerializeField] private Sprite rightSprite;
 
         public event System.Action<Vector3Int> EnteredCell;
+        public event System.Action<Vector3Int> Walked;
         public Vector3Int HeldDirection => moveInput.Direction;
         public bool IsSliding => slide.IsActive;
         public Vector3Int SlideTargetCell => slide.TargetCell;
@@ -93,8 +94,13 @@ namespace SnowGame
             // Keep the feet at their original offset inside the cell.
             transform.position = PositionInNextCell(current, next);
             EnteredCell?.Invoke(next);
-            if (!isActiveAndEnabled || !TryStartSlideCell(next, direction))
+            if (!isActiveAndEnabled)
                 return;
+            if (!TryStartSlideCell(next, direction))
+            {
+                Walked?.Invoke(direction);
+                return;
+            }
             if (slideSound)
                 audioSource.PlayOneShot(slideSound);
         }

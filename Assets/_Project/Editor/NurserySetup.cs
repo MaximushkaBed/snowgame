@@ -94,6 +94,20 @@ namespace SnowGame.Editor
                 settings.FindProperty(direction + "Sprite").objectReferenceValue = Sprite("characters/" + sheet, sheet + "_0");
             }
             settings.ApplyModifiedPropertiesWithoutUndo();
+            ConfigureWalkAnimation(player);
+        }
+
+        internal static void ConfigureWalkAnimation(GameObject player)
+        {
+            if (!player.TryGetComponent(out GridWalkAnimation animation))
+                animation = player.AddComponent<GridWalkAnimation>();
+            var settings = new SerializedObject(animation);
+            foreach (string direction in new[] { "up", "down", "left", "right" })
+            {
+                string sheet = "nutcracker_" + direction;
+                settings.FindProperty(direction + "Step").objectReferenceValue = Sprite("characters/" + sheet, sheet + "_1");
+            }
+            settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void ConfigureCamera(Camera camera)
