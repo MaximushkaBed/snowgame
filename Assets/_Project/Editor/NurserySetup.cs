@@ -56,6 +56,7 @@ namespace SnowGame.Editor
             Place("Nutcracker Portrait", Sprite("ui/portrait_nutcracker"), 38, 28, 11, hud);
             Place("Mouse King Portrait", Sprite("ui/portrait_mouse_king"), 262, 28, 11, hud);
             Place("Snowflake", Sprite("ui/icon_snowflake"), 507, 28, 11, hud);
+            SnowPickupSetup.Install(player, surface, hud);
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene))

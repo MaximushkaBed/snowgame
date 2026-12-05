@@ -22,6 +22,8 @@ namespace SnowGame
         [SerializeField] private Sprite leftSprite;
         [SerializeField] private Sprite rightSprite;
 
+        public event System.Action<Vector3Int> EnteredCell;
+
         private PlayerInput input;
         private SpriteRenderer character;
         private AudioSource audioSource;
@@ -94,6 +96,7 @@ namespace SnowGame
 
             // Keep the feet at their original offset inside the cell.
             transform.position += floor.GetCellCenterWorld(next) - floor.GetCellCenterWorld(current);
+            EnteredCell?.Invoke(next);
             if (IsIce(next) && CanEnter(next + direction))
                 StartCoroutine(Slide(next, direction));
         }
@@ -129,6 +132,7 @@ namespace SnowGame
                 }
                 transform.position = destination;
                 cell = next;
+                EnteredCell?.Invoke(cell);
             } while (IsIce(cell) && CanEnter(cell + direction));
 
             nextStepTime = Time.time + secondsPerStep;
