@@ -93,6 +93,7 @@ namespace SnowGame
         private void StartRound(int round)
         {
             RoundProgress.Current = round;
+            Sfx.Play("ui_start");
             Time.timeScale = 1f;
             MusicPlayer.Play(MusicPlayer.ForRound(round));
             instance = null;
@@ -126,9 +127,9 @@ namespace SnowGame
                 Localization.Get("game_title", "Щелкунчик: Снежная оборона"), titleStyle);
 
             float x = (width - 420) / 2;
-            if (GUI.Button(new Rect(x, ReferenceHeight - 120, 200, 44), Localization.Get("menu_play", "Играть"), buttonStyle))
+            if (Sfx.Button(new Rect(x, ReferenceHeight - 120, 200, 44), Localization.Get("menu_play", "Играть"), buttonStyle))
                 page = Page.Map;
-            if (GUI.Button(new Rect(x + 220, ReferenceHeight - 120, 200, 44), Localization.Get("btn_quit", "Выйти из игры"), buttonStyle))
+            if (Sfx.Button(new Rect(x + 220, ReferenceHeight - 120, 200, 44), Localization.Get("btn_quit", "Выйти из игры"), buttonStyle))
                 PauseMenu.QuitGame();
             GUI.Label(new Rect(0, ReferenceHeight - 60, width, 30), "Enter — играть   ·   WASD — ходить   ·   Esc — пауза", hintStyle);
         }
@@ -158,9 +159,9 @@ namespace SnowGame
                 DrawRound(i, RoundBox(i, width));
 
             float bx = (width - 420) / 2;
-            if (GUI.Button(new Rect(bx, 446, 200, 40), Localization.Get("map_start", "В бой!"), buttonStyle))
+            if (Sfx.Button(new Rect(bx, 446, 200, 40), Localization.Get("map_start", "В бой!"), buttonStyle))
                 StartRound(selected);
-            if (GUI.Button(new Rect(bx + 220, 446, 200, 40), Localization.Get("btn_back", "Назад"), buttonStyle))
+            if (Sfx.Button(new Rect(bx + 220, 446, 200, 40), Localization.Get("btn_back", "Назад"), buttonStyle))
                 page = Page.Title;
             GUI.Label(new Rect(0, 496, width, 30), "← → ↑ ↓ — выбрать раунд   ·   Enter — начать   ·   Esc — назад", hintStyle);
         }
@@ -256,7 +257,7 @@ namespace SnowGame
         }
 
         // Rounds 1–9 go through the three rooms in turn, the final is under the tree.
-        private static string RoomName(int round)
+        internal static string RoomName(int round)
         {
             int room = RoundProgress.IsFinal(round) ? 4 : round % 3 + 1;
             return Localization.Get("room_" + room, "Комната " + room);

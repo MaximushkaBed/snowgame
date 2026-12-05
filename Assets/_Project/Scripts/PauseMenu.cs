@@ -41,7 +41,7 @@ namespace SnowGame
 
         private void Update()
         {
-            if (TitleScreen.IsOpen || RoundReferee.IsOver) return; // these screens have their own buttons
+            if (TitleScreen.IsOpen || RoundReferee.HoldsScreen) return; // these screens have their own buttons
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
                 SetPaused(!paused);
@@ -93,13 +93,13 @@ namespace SnowGame
             GUI.Label(new Rect(box.x, box.y + 18, box.width, 40), Localization.Get("pause_title", "Пауза"), titleStyle);
 
             float y = box.y + 80;
-            if (GUI.Button(new Rect(box.x + 30, y, 200, 40), Localization.Get("btn_continue", "Продолжить"), buttonStyle))
+            if (Sfx.Button(new Rect(box.x + 30, y, 200, 40), Localization.Get("btn_continue", "Продолжить"), buttonStyle))
                 SetPaused(false);
-            if (GUI.Button(new Rect(box.x + 30, y + 52, 200, 40), Localization.Get("btn_restart_round", "Начать раунд заново"), buttonStyle))
+            if (Sfx.Button(new Rect(box.x + 30, y + 52, 200, 40), Localization.Get("btn_restart_round", "Начать раунд заново"), buttonStyle))
                 Restart();
-            if (GUI.Button(new Rect(box.x + 30, y + 104, 200, 40), Localization.Get("btn_map", "Карта раундов"), buttonStyle))
+            if (Sfx.Button(new Rect(box.x + 30, y + 104, 200, 40), Localization.Get("btn_map", "Карта раундов"), buttonStyle))
                 OpenMap();
-            if (GUI.Button(new Rect(box.x + 30, y + 156, 200, 40), Localization.Get("btn_quit", "Выйти из игры"), buttonStyle))
+            if (Sfx.Button(new Rect(box.x + 30, y + 156, 200, 40), Localization.Get("btn_quit", "Выйти из игры"), buttonStyle))
                 QuitGame();
         }
 

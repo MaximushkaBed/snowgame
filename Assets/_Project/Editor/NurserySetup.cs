@@ -91,7 +91,7 @@ namespace SnowGame.Editor
             settings.FindProperty("iceTile").objectReferenceValue = TileAsset("ice");
             settings.FindProperty("alternateIceTile").objectReferenceValue = TileAsset("ice_alt");
             settings.FindProperty("slideSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(
-                "Assets/_Project/Audio/SFX/ice_slide.wav");
+                "Assets/_Project/Resources/SFX/ice_slide.wav");
             foreach (string direction in new[] { "up", "down", "left", "right" })
             {
                 string sheet = "nutcracker_" + direction;
@@ -188,7 +188,7 @@ namespace SnowGame.Editor
 
         private static AudioClip Sound(string name)
         {
-            string path = "Assets/_Project/Audio/SFX/" + name + ".wav";
+            string path = "Assets/_Project/Resources/SFX/" + name + ".wav";
             return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
         }
 

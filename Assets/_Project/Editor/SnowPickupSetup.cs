@@ -25,7 +25,7 @@ namespace SnowGame.Editor
 
             var feedback = new SerializedObject(player.AddComponent<SnowPickupFeedback>());
             feedback.FindProperty("pickupSound").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Audio/SFX/snow_collect.wav");
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Resources/SFX/snow_collect.wav");
             feedback.FindProperty("flake").objectReferenceValue =
                 hud.Find("Snowflake").GetComponent<SpriteRenderer>().sprite;
             feedback.ApplyModifiedPropertiesWithoutUndo();
