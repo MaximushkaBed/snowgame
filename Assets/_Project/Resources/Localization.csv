@@ -34,6 +34,7 @@ btn_retry;Ещё раз;Try again;Тағы бір рет
 btn_menu;В меню;Menu;Мәзірге
 btn_continue;Продолжить;Continue;Жалғастыру
 btn_restart_round;Начать раунд заново;Restart round;Раундты қайта бастау
+btn_quit;Выйти из игры;Quit game;Ойыннан шығу
 pause_title;Пауза;Paused;Үзіліс
 score_mice;Мыши;Mice;Тышқандар
 bonus_gifts;Бонус за подарки;Gift bonus;Сыйлықтар үшін бонус
