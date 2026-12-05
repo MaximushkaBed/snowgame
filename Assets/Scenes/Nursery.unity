@@ -406,6 +406,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 357637a17f0c6fb4299d7f8081894b40, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SnowGame.GridMovement
+  floor: {fileID: 321938140}
+  snowBlocks: {fileID: 1672249255}
+  upSprite: {fileID: 2257158577602735076, guid: 4faeb9287d6826445851f07d73305317, type: 3}
+  downSprite: {fileID: 5267282647990669960, guid: 0e614019eed95384e8f1bf7b35ea3f37, type: 3}
+  leftSprite: {fileID: -3783872130953231372, guid: 2ce4658465cd6214e88dab7866a2eada, type: 3}
+  rightSprite: {fileID: -393701618458478903, guid: c2f53dc7c8cdf234a8eb1514e4367b6e, type: 3}
 --- !u!114 &85699811
 MonoBehaviour:
   m_ObjectHideFlags: 0

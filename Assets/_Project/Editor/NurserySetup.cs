@@ -46,10 +46,10 @@ namespace SnowGame.Editor
             var scene = EditorSceneManager.OpenScene(path);
             ConfigureCamera(Camera.main);
             Place("Nursery Background", Sprite("background/room_background_no_snow"), 320, 304, -10);
-            PaintBoard();
+            PaintBoard(out Tilemap floor, out Tilemap blocks);
             Place("Christmas Tree", Sprite("objects/tree_big"), 324, 374, 4);
             var player = Place("Nutcracker", Sprite("characters/nutcracker_right", "nutcracker_right_0"), 96, 278, 5);
-            ConfigurePlayer(player);
+            ConfigurePlayer(player, floor, blocks);
 
             var hud = new GameObject("HUD Artwork").transform;
             Place("Bar", Sprite("ui/hud_bar"), 320, 28, 10, hud);
@@ -62,7 +62,7 @@ namespace SnowGame.Editor
                 throw new IOException($"Could not save {path}");
         }
 
-        internal static void ConfigurePlayer(GameObject player)
+        internal static void ConfigurePlayer(GameObject player, Tilemap floor, Tilemap blocks)
         {
             var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Settings/InputSystem_Actions.inputactions");
             if (!actions || actions.FindAction("Player/Move") == null)
@@ -73,8 +73,16 @@ namespace SnowGame.Editor
             input.defaultActionMap = "Player";
             input.defaultControlScheme = "Keyboard&Mouse";
             input.notificationBehavior = PlayerNotifications.InvokeCSharpEvents;
-            if (!player.GetComponent<GridMovement>())
-                player.AddComponent<GridMovement>();
+            var movement = player.GetComponent<GridMovement>() ?? player.AddComponent<GridMovement>();
+            var settings = new SerializedObject(movement);
+            settings.FindProperty("floor").objectReferenceValue = floor;
+            settings.FindProperty("snowBlocks").objectReferenceValue = blocks;
+            foreach (string direction in new[] { "up", "down", "left", "right" })
+            {
+                string sheet = "nutcracker_" + direction;
+                settings.FindProperty(direction + "Sprite").objectReferenceValue = Sprite("characters/" + sheet, sheet + "_0");
+            }
+            settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void ConfigureCamera(Camera camera)
@@ -93,12 +101,12 @@ namespace SnowGame.Editor
             pixelCamera.gridSnapping = PixelPerfectCamera.GridSnapping.PixelSnapping;
         }
 
-        private static void PaintBoard()
+        private static void PaintBoard(out Tilemap floor, out Tilemap blocks)
         {
             var board = new GameObject("Board").AddComponent<Grid>();
-            Tilemap floor = MakeLayer(board, "Floor", 0);
+            floor = MakeLayer(board, "Floor", 0);
             Tilemap surface = MakeLayer(board, "Snow and Ice", 1);
-            Tilemap blocks = MakeLayer(board, "Snow Blocks", 2);
+            blocks = MakeLayer(board, "Snow Blocks", 2);
             Tile[] wood = { TileAsset("floor"), TileAsset("floor_alt"), TileAsset("floor_speck") };
             Tile snow = TileAsset("snow");
             Tile ice = TileAsset("ice");
