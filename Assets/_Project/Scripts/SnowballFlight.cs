@@ -15,6 +15,7 @@ namespace SnowGame
 
         private Tilemap floor;
         private Tilemap blocks;
+        private MouseRoom mice;
         private Vector3Int cell;
         private Vector3Int direction;
         private Vector3 origin;
@@ -31,6 +32,7 @@ namespace SnowGame
             float cellsPerSecond, Sprite sprite, int layer, int order, AudioClip impactSound)
         {
             floor = ground;
+            ground.TryGetComponent(out mice);
             blocks = obstacles;
             cell = start;
             direction = facing;
@@ -54,6 +56,13 @@ namespace SnowGame
                 return;
             }
 
+            if (Time.deltaTime <= 0f) return;
+            if (mice && mice.TryHit(cell))
+            {
+                Burst(null);
+                return;
+            }
+
             travelled += speed * Time.deltaTime;
             // Visit each crossed cell even if a slow frame spans several tiles.
             while (travelled >= nextBoundary)
@@ -62,20 +71,26 @@ namespace SnowGame
                 if (!floor.HasTile(next) || blocks.HasTile(next))
                 {
                     transform.position = origin + cellStep * nextBoundary;
-                    HitObstacle();
+                    Burst(splat);
                     return;
                 }
                 cell = next;
+                if (mice && mice.TryHit(cell))
+                {
+                    transform.position = floor.GetCellCenterWorld(cell);
+                    Burst(null);
+                    return;
+                }
                 nextBoundary += 1f;
             }
             transform.position = origin + cellStep * travelled;
         }
 
-        private void HitObstacle()
+        private void Burst(AudioClip sound)
         {
             ball.enabled = false;
             transform.localScale = Vector3.one;
-            if (splat) GetComponent<AudioSource>().PlayOneShot(splat);
+            if (sound) GetComponent<AudioSource>().PlayOneShot(sound);
             flakes = new SpriteRenderer[Spray.Length];
             for (int i = 0; i < flakes.Length; i++)
             {
@@ -87,7 +102,7 @@ namespace SnowGame
                 flake.sortingOrder = ball.sortingOrder;
                 flakes[i] = flake;
             }
-            Destroy(gameObject, Mathf.Max(BurstSeconds, splat ? splat.length : 0f));
+            Destroy(gameObject, Mathf.Max(BurstSeconds, sound ? sound.length : 0f));
         }
 
         private void UpdateBurst()

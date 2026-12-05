@@ -1,0 +1,174 @@
+using UnityEngine;
+
+namespace SnowGame
+{
+    [RequireComponent(typeof(SpriteRenderer), typeof(AudioSource))]
+    public sealed class MouseRaider : MonoBehaviour
+    {
+        public enum Phase { InHole, Emerging, Approaching, AtGifts, KnockedBack }
+
+        [SerializeField] private MouseRoom room;
+        [SerializeField] private Vector3Int entrance = new Vector3Int(8, 10, 0);
+        [SerializeField] private Vector3Int gifts = new Vector3Int(8, 4, 0);
+        [SerializeField] private Vector2 holeOffset = new Vector2(-0.45f, 0.65f);
+        [SerializeField, Min(0.05f)] private float cellsPerSecond = 1.5f;
+        [SerializeField, Min(0f)] private float emergeDelay = 1f;
+        [SerializeField, Min(0.05f)] private float returnSeconds = 0.5f;
+        [SerializeField] private Sprite[] downFrames;
+        [SerializeField] private Sprite[] leftFrames;
+        [SerializeField] private Sprite[] rightFrames;
+        [SerializeField] private AudioClip squeak;
+        [SerializeField] private AudioClip hitSound;
+
+        public Phase State { get; private set; }
+        public Vector3Int OccupiedCell => stepProgress >= 0.5f ? next : cell;
+
+        private SpriteRenderer body;
+        private AudioSource audioSource;
+        private Vector3Int cell, next, heading;
+        private float stepProgress, timer;
+        private Vector3 hitPosition;
+        private float routeRetryAt;
+
+        private Vector3 HolePosition => room.Center(entrance) + (Vector3)holeOffset;
+
+        private void Awake()
+        {
+            body = GetComponent<SpriteRenderer>();
+            audioSource = GetComponent<AudioSource>();
+        }
+
+        private void OnEnable()
+        {
+            if (!room || !HasFrames(downFrames) || !HasFrames(leftFrames) || !HasFrames(rightFrames))
+            {
+                Debug.LogError("Assign the mouse room and directional animation frames.", this);
+                enabled = false;
+                return;
+            }
+            room.Register(this);
+            HideInHole();
+        }
+
+        private static bool HasFrames(Sprite[] frames)
+        {
+            if (frames == null || frames.Length == 0) return false;
+            foreach (var frame in frames)
+                if (!frame) return false;
+            return true;
+        }
+
+        private void OnDisable()
+        {
+            if (room) room.Unregister(this);
+            body.enabled = false;
+        }
+
+        private void Update()
+        {
+            if (Time.deltaTime <= 0f) return;
+            switch (State)
+            {
+                case Phase.InHole:
+                    timer -= Time.deltaTime;
+                    if (timer <= 0f && room.IsOpen(entrance)) Emerge();
+                    break;
+                case Phase.Emerging:
+                    timer = Mathf.Min(1f, timer + Time.deltaTime * cellsPerSecond);
+                    transform.position = Vector3.Lerp(HolePosition, room.Feet(entrance), timer);
+                    if (timer >= 1f) State = Phase.Approaching;
+                    break;
+                case Phase.Approaching:
+                    Walk(Time.deltaTime * cellsPerSecond);
+                    break;
+                case Phase.KnockedBack:
+                    ReturnToHole();
+                    break;
+            }
+        }
+
+        private void Emerge()
+        {
+            cell = next = entrance;
+            heading = Vector3Int.zero;
+            routeRetryAt = 0f;
+            stepProgress = 0f;
+            transform.position = HolePosition;
+            body.sprite = downFrames[0];
+            body.enabled = true;
+            State = Phase.Emerging;
+            timer = 0f;
+            if (squeak) audioSource.PlayOneShot(squeak, 0.55f);
+        }
+
+        private void Walk(float distance)
+        {
+            if (Time.time < routeRetryAt) return;
+            if (next != cell && !room.IsOpen(next))
+            {
+                next = cell;
+                stepProgress = 0f;
+                transform.position = room.Feet(cell);
+            }
+            while (distance > 0f)
+            {
+                if (cell == next)
+                {
+                    if (cell == gifts && !room.MustSlide(cell, heading))
+                    {
+                        State = Phase.AtGifts;
+                        return;
+                    }
+                    var direction = room.Routes.NextStep(cell, heading, gifts);
+                    if (direction == Vector3Int.zero)
+                    {
+                        routeRetryAt = Time.time + 0.25f;
+                        return;
+                    }
+                    heading = direction;
+                    next = cell + heading;
+                }
+
+                float advance = Mathf.Min(distance, 1f - stepProgress);
+                stepProgress += advance;
+                distance -= advance;
+                transform.position = Vector3.Lerp(room.Feet(cell), room.Feet(next), stepProgress);
+                var frames = heading.x < 0 ? leftFrames : heading.x > 0 ? rightFrames : downFrames;
+                body.sprite = frames[Mathf.Min((int)(stepProgress * frames.Length), frames.Length - 1)];
+                if (stepProgress < 1f) return;
+                cell = next;
+                stepProgress = 0f;
+            }
+        }
+
+        internal bool TryHit(Vector3Int target)
+        {
+            if ((State != Phase.Approaching && State != Phase.AtGifts) || OccupiedCell != target)
+                return false;
+            State = Phase.KnockedBack;
+            hitPosition = transform.position;
+            timer = 0f;
+            if (hitSound) audioSource.PlayOneShot(hitSound);
+            if (squeak) audioSource.PlayOneShot(squeak);
+            return true;
+        }
+
+        private void ReturnToHole()
+        {
+            timer += Time.deltaTime;
+            float t = Mathf.Clamp01(timer / returnSeconds);
+            transform.position = Vector3.Lerp(hitPosition, HolePosition, t)
+                + Vector3.up * (4f * t * (1f - t));
+            transform.rotation = Quaternion.Euler(0f, 0f, 360f * t);
+            if (t >= 1f) HideInHole();
+        }
+
+        private void HideInHole()
+        {
+            State = Phase.InHole;
+            timer = emergeDelay;
+            transform.rotation = Quaternion.identity;
+            body.enabled = false;
+        }
+    }
+}

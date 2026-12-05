@@ -59,6 +59,7 @@ namespace SnowGame.Editor
             SnowPickupSetup.Install(player, surface, hud);
             ConfigureSnowball(player, floor, blocks);
             SnowPickupSetup.ConfigureThrowHint(hud, player.GetComponent<SnowballThrower>());
+            ConfigureMouse(floor, surface, blocks);
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene))
@@ -102,6 +103,38 @@ namespace SnowGame.Editor
             var trailSettings = new SerializedObject(trail);
             trailSettings.FindProperty("skidMark").objectReferenceValue = Sprite("objects/ice_skid");
             trailSettings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        internal static void ConfigureMouse(Tilemap floor, Tilemap surface, Tilemap blocks)
+        {
+            var room = floor.gameObject.AddComponent<MouseRoom>();
+            var board = new SerializedObject(room);
+            board.FindProperty("blocks").objectReferenceValue = blocks;
+            board.FindProperty("surface").objectReferenceValue = surface;
+            board.FindProperty("ice").objectReferenceValue = TileAsset("ice");
+            board.FindProperty("alternateIce").objectReferenceValue = TileAsset("ice_alt");
+            board.ApplyModifiedPropertiesWithoutUndo();
+
+            var mouse = new GameObject("Mouse Raider");
+            var renderer = mouse.AddComponent<SpriteRenderer>();
+            renderer.sprite = Sprite("characters/mouse_down", "mouse_down_0");
+            renderer.sortingOrder = 6;
+            renderer.enabled = false;
+            mouse.transform.position = floor.GetCellCenterWorld(new Vector3Int(8, 10, 0));
+            mouse.AddComponent<AudioSource>().playOnAwake = false;
+            var settings = new SerializedObject(mouse.AddComponent<MouseRaider>());
+            settings.FindProperty("room").objectReferenceValue = room;
+            settings.FindProperty("squeak").objectReferenceValue = Sound("mouse_squeak");
+            settings.FindProperty("hitSound").objectReferenceValue = Sound("snowball_hit");
+            foreach (string direction in new[] { "down", "left", "right" })
+            {
+                var frames = settings.FindProperty(direction + "Frames");
+                frames.arraySize = 2;
+                string sheet = "mouse_" + direction;
+                for (int i = 0; i < frames.arraySize; i++)
+                    frames.GetArrayElementAtIndex(i).objectReferenceValue = Sprite("characters/" + sheet, sheet + "_" + i);
+            }
+            settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
         internal static void ConfigureSnowball(GameObject player, Tilemap floor, Tilemap blocks)
