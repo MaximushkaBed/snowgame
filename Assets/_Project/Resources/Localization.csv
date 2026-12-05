@@ -60,3 +60,10 @@ medal_miner;Шахтёр;Miner;Кенші
 medal_no_loss;Ни подарка врагу;Not a single gift lost;Жауға бір сыйлық та жоқ
 medal_king_down;Король повержен;King defeated;Патша жеңілді
 medal_slippery;Скользкий путь;Slippery path;Тайғақ жол
+map_title;Карта раундов;Round map;Раундтар картасы
+map_round;Раунд {0};Round {0};{0}-раунд
+map_final;Финал;Final;Финал
+map_locked;Закрыто;Locked;Жабық
+map_start;В бой!;Fight!;Шайқасқа!
+btn_back;Назад;Back;Артқа
+btn_map;Карта раундов;Round map;Раундтар картасы

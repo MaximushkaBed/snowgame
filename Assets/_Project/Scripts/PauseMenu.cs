@@ -21,6 +21,9 @@ namespace SnowGame
 
         public static bool IsPaused => instance && instance.paused;
 
+        // True while the round map is open from the pause menu: starting a round then reloads the room.
+        public static bool CameFromPause;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
         {
@@ -58,6 +61,13 @@ namespace SnowGame
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
+        private void OpenMap()
+        {
+            SetPaused(false);
+            CameFromPause = true;
+            TitleScreen.OpenMap(); // freezes time again while the map is open
+        }
+
         public static void QuitGame()
         {
 #if UNITY_EDITOR
@@ -78,7 +88,7 @@ namespace SnowGame
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
 
             GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), shade);
-            var box = new Rect((width - 260) / 2, 150, 260, 250);
+            var box = new Rect((width - 260) / 2, 130, 260, 302);
             GUI.DrawTexture(box, panel);
             GUI.Label(new Rect(box.x, box.y + 18, box.width, 40), Localization.Get("pause_title", "Пауза"), titleStyle);
 
@@ -87,7 +97,9 @@ namespace SnowGame
                 SetPaused(false);
             if (GUI.Button(new Rect(box.x + 30, y + 52, 200, 40), Localization.Get("btn_restart_round", "Начать раунд заново"), buttonStyle))
                 Restart();
-            if (GUI.Button(new Rect(box.x + 30, y + 104, 200, 40), Localization.Get("btn_quit", "Выйти из игры"), buttonStyle))
+            if (GUI.Button(new Rect(box.x + 30, y + 104, 200, 40), Localization.Get("btn_map", "Карта раундов"), buttonStyle))
+                OpenMap();
+            if (GUI.Button(new Rect(box.x + 30, y + 156, 200, 40), Localization.Get("btn_quit", "Выйти из игры"), buttonStyle))
                 QuitGame();
         }
 
