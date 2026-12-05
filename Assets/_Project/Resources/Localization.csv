@@ -1,0 +1,61 @@
+key;ru;en;kk
+game_title;Щелкунчик: Снежная оборона;Nutcracker: Snow Defense;Шелкунчик: Қарлы қорғаныс
+menu_play;Играть;Play;Ойнау
+menu_records;Рекорды;High scores;Рекордтар
+menu_sound_on;Звук: вкл;Sound: on;Дыбыс: қосулы
+menu_sound_off;Звук: выкл;Sound: off;Дыбыс: өшірулі
+menu_language;Язык;Language;Тіл
+intro_1;Полночь. Дом уснул.;Midnight. The house is asleep.;Түн ортасы. Үй ұйқыда.
+intro_2;Из-под пола лезут мыши!;Mice are crawling out from under the floor!;Еден астынан тышқандар шығып жатыр!
+intro_3;Они хотят украсть подарки из-под ёлки.;They want to steal the gifts under the tree.;Олар шырша астындағы сыйлықтарды ұрламақ.
+intro_4;Щелкунчик оживает!;The Nutcracker comes to life!;Шелкунчик тірілді!
+intro_skip;Любая клавиша — пропустить;Press any key to skip;Өткізу үшін кез келген пернені бас
+room_1;Прихожая;Hallway;Кіреберіс
+room_2;Детская;Nursery;Балалар бөлмесі
+room_3;Кухня;Kitchen;Ас үй
+room_4;Под ёлкой;Under the tree;Шырша астында
+hint_collect;Пройди по снегу, чтобы собрать его;Walk over snow to collect it;Қар жинау үшін қардың үстімен жүр
+hint_terricon;У террикона зажми E — много снега;Hold E at the snow pile for lots of snow;Үйінді қасында E-ні басып тұр — қар көп
+hint_throw;Пробел — бросить снежок в мышь;Space — throw a snowball at a mouse;Бос орын — тышқанға қар лақтыр
+hint_block;Q — поставить снежный блок, мыши его обходят;Q — place a snow block, mice walk around it;Q — қар блогын қой, тышқандар оны айналып өтеді
+hint_roll;Shift — скатить ком, он сбивает всех мышей в ряду;Shift — roll a big snowball, it knocks down every mouse in the row;Shift — үлкен қар шарын домалат, ол қатардағы барлық тышқанды құлатады
+hint_ice;Лёд скользкий: всё скользит до препятствия;Ice is slippery: everything slides until it hits something;Мұз тайғақ: бәрі кедергіге дейін сырғанайды
+hint_torch;Мыши с факелами растапливают блоки;Torch mice melt snow blocks;Алауы бар тышқандар блоктарды ерітеді
+hint_goal;Набери {0} очков и обгони Мышиного короля;Score {0} points and beat the Mouse King;{0} ұпай жина және Тышқан патшадан оз
+countdown_go;Вперёд!;Go!;Алға!
+hud_need_snow;Нужен снег!;Need snow!;Қар керек!
+hud_gifts;Подарки;Gifts;Сыйлықтар
+timer_up;Время вышло!;Time's up!;Уақыт бітті!
+round_won;Комната отбита!;Room defended!;Бөлме қорғалды!
+round_lost;Комната досталась королю;The King took the room;Бөлмені патша алды
+round_lost_gifts;Мыши унесли все подарки;The mice took all the gifts;Тышқандар барлық сыйлықты алып кетті
+btn_next;Дальше;Next;Әрі қарай
+btn_retry;Ещё раз;Try again;Тағы бір рет
+btn_menu;В меню;Menu;Мәзірге
+btn_continue;Продолжить;Continue;Жалғастыру
+btn_restart_round;Начать раунд заново;Restart round;Раундты қайта бастау
+pause_title;Пауза;Paused;Үзіліс
+score_mice;Мыши;Mice;Тышқандар
+bonus_gifts;Бонус за подарки;Gift bonus;Сыйлықтар үшін бонус
+bonus_snow;Бонус за снег;Snow bonus;Қар үшін бонус
+score_total;Итого;Total;Барлығы
+combo_strike;СТРАЙК!;STRIKE!;СТРАЙК!
+combo_sharp;МЕТКИЙ!;SHARPSHOOTER!;МЕРГЕН!
+combo_slippery;Скользко!;Slippery!;Тайғақ!
+king_name;Мышиный король;Mouse King;Тышқан патша
+nut_name;Щелкунчик;Nutcracker;Шелкунчик
+king_appears;Король идёт!;The King is coming!;Патша келе жатыр!
+king_rage;Король в ярости!;The King is furious!;Патша ашулы!
+victory_title;Победа! Подарки спасены;Victory! The gifts are safe;Жеңіс! Сыйлықтар аман
+defeat_title;Мышиный король победил;The Mouse King wins;Тышқан патша жеңді
+new_record;Новый рекорд!;New high score!;Жаңа рекорд!
+enter_name;Введи имя;Enter your name;Атыңды жаз
+btn_save;Сохранить;Save;Сақтау
+records_title;Таблица рекордов;High scores;Рекордтар кестесі
+records_king_won;король победил;king won;патша жеңді
+medal_strike;Страйк;Strike;Страйк
+medal_sniper;Снайпер;Sniper;Мерген
+medal_miner;Шахтёр;Miner;Кенші
+medal_no_loss;Ни подарка врагу;Not a single gift lost;Жауға бір сыйлық та жоқ
+medal_king_down;Король повержен;King defeated;Патша жеңілді
+medal_slippery;Скользкий путь;Slippery path;Тайғақ жол
