@@ -41,7 +41,7 @@ namespace SnowGame
 
         private void Update()
         {
-            if (TitleScreen.IsOpen) return; // the start screen has its own buttons
+            if (TitleScreen.IsOpen || RoundReferee.IsOver) return; // these screens have their own buttons
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
                 SetPaused(!paused);

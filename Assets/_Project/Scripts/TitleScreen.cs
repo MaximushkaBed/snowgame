@@ -5,8 +5,9 @@ using UnityEngine.SceneManagement;
 namespace SnowGame
 {
     // Start screen and round map. Shown once when the game launches and again from the pause menu.
-    // Title: picture, game name, Play and Quit. Play opens the map: four rounds on a path,
-    // stars for the won ones, a lock on the closed ones, the Nutcracker above the chosen round.
+    // Title: picture, game name, Play and Quit. Play opens the map: ten rounds on a snake path,
+    // the total score against the Mouse King, stars and the score of each played round,
+    // a lock on the closed ones, the Nutcracker above the chosen round.
     // The room stays frozen behind (time scale 0) until a round starts.
     public sealed class TitleScreen : MonoBehaviour
     {
@@ -32,7 +33,7 @@ namespace SnowGame
             Open(Page.Title);
         }
 
-        // Called from the pause menu.
+        // Called from the pause menu and from the end of a round.
         public static void OpenMap() => Open(Page.Map);
 
         private static void Open(Page start)
@@ -93,14 +94,13 @@ namespace SnowGame
         {
             RoundProgress.Current = round;
             Time.timeScale = 1f;
-            MusicPlayer.Play(RoundProgress.IsFinal(round) ? MusicPlayer.Final
-                : round == 0 ? MusicPlayer.Round1 : MusicPlayer.Rounds2And3);
+            MusicPlayer.Play(MusicPlayer.ForRound(round));
             instance = null;
             Destroy(gameObject);
+            // The room is loaded fresh so the round starts from zero with the chosen round's rules.
             // Every round uses the current room for now; when rooms get their own scenes, load them here.
-            if (PauseMenu.CameFromPause)
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             PauseMenu.CameFromPause = false;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         private void OnGUI()

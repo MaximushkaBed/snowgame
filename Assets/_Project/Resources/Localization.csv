@@ -71,3 +71,10 @@ map_score_behind;Король впереди — обгони его!;The King i
 map_score_even;Пока ничья;It's a tie;Әзірге тең
 btn_back;Назад;Back;Артқа
 btn_map;Карта раундов;Round map;Раундтар картасы
+hud_you;Ты;You;Сен
+hud_king;Король;King;Патша
+result_won;Раунд выигран!;Round won!;Раундта жеңдің!
+result_lost;Король победил;The King won;Патша жеңді
+result_final;Мышиный король повержен!;The Mouse King is defeated!;Тышқан патша жеңілді!
+result_gifts;Спасено подарков: {0} из {1};Gifts saved: {0} of {1};Құтқарылған сыйлықтар: {0} / {1}
+btn_next_round;Следующий раунд;Next round;Келесі раунд

@@ -11,6 +11,10 @@ namespace SnowGame
         public const string Rounds2And3 = "music_round_2_3";
         public const string Final = "music_final";
 
+        // Track for a round: its own for the first round and the final, a shared one between them.
+        public static string ForRound(int round) =>
+            RoundProgress.IsFinal(round) ? Final : round == 0 ? Round1 : Rounds2And3;
+
         private const float Volume = 0.6f;
         private const float PausedVolume = 0.3f;
 

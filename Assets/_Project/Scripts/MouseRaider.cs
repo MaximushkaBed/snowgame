@@ -25,6 +25,11 @@ namespace SnowGame
         [SerializeField] private AudioClip stealSound;
         [SerializeField, Min(0f)] private float pickupSeconds = 0.4f;
 
+        // Round rules listen here: true when the mouse was carrying a gift at the moment of the hit.
+        public static event System.Action<bool> Hit;
+        // Later rounds make every mouse faster; RoundReferee sets it when a round starts.
+        public static float SpeedScale = 1f;
+
         private int giftId = -1;
         public Phase State { get; private set; }
         public Vector3Int OccupiedCell => stepProgress >= 0.5f ? next : cell;
@@ -91,7 +96,7 @@ namespace SnowGame
                     break;
                 case Phase.Approaching:
                 case Phase.Carrying:
-                    Walk(Time.deltaTime * cellsPerSecond);
+                    Walk(Time.deltaTime * cellsPerSecond * SpeedScale);
                     break;
                 case Phase.KnockedBack:
                     ReturnToHole();
@@ -189,6 +194,7 @@ namespace SnowGame
         {
             if ((State != Phase.Approaching && State != Phase.AtGifts && State != Phase.Carrying) || OccupiedCell != target)
                 return false;
+            Hit?.Invoke(giftId >= 0);
             ReleaseGift(false);
             State = Phase.KnockedBack;
             hitPosition = transform.position;
