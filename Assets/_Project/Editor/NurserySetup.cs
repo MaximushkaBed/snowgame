@@ -44,7 +44,7 @@ namespace SnowGame.Editor
 
             var scene = EditorSceneManager.OpenScene(path);
             ConfigureCamera(Camera.main);
-            Place("Nursery Background", Sprite("background/room_background_no_snow"), 320, 304, -10);
+            Place("Nursery Background", Sprite("background/room_background"), 320, 304, -10);
             PaintBoard();
             Place("Christmas Tree", Sprite("objects/tree_big"), 324, 374, 4);
             Place("Nutcracker", Sprite("characters/nutcracker_right", "nutcracker_right_0"), 96, 278, 5);
@@ -80,7 +80,9 @@ namespace SnowGame.Editor
         {
             var board = new GameObject("Board").AddComponent<Grid>();
             Tilemap floor = MakeLayer(board, "Floor", 0);
-            Tilemap surface = MakeLayer(board, "Snow and Ice", 1);
+            // The background supplies the floor artwork, including the snow along the walls.
+            floor.GetComponent<TilemapRenderer>().enabled = false;
+            Tilemap iceLayer = MakeLayer(board, "Ice", 1);
             Tilemap blocks = MakeLayer(board, "Snow Blocks", 2);
             Tile[] wood = { TileAsset("floor"), TileAsset("floor_alt"), TileAsset("floor_speck") };
             Tile snow = TileAsset("snow");
@@ -92,11 +94,12 @@ namespace SnowGame.Editor
                 for (int col = 0; col < Layout[row].Length; col++)
                 {
                     var position = new Vector3Int(col, Layout.Length - 1 - row, 0);
-                    floor.SetTile(position, wood[(col * 7 + row * 2 + col / 3) % wood.Length]);
-                    switch (Layout[row][col])
+                    char cell = Layout[row][col];
+                    var groundTile = cell == 'S' ? snow : wood[(col * 7 + row * 2 + col / 3) % wood.Length];
+                    floor.SetTile(position, groundTile);
+                    switch (cell)
                     {
-                        case 'S': surface.SetTile(position, snow); break;
-                        case 'I': surface.SetTile(position, ice); break;
+                        case 'I': iceLayer.SetTile(position, ice); break;
                         case 'B': blocks.SetTile(position, block); break;
                     }
                 }
