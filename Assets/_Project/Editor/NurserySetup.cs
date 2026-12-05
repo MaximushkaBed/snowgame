@@ -60,6 +60,7 @@ namespace SnowGame.Editor
             ConfigureSnowball(player, floor, blocks);
             SnowPickupSetup.ConfigureThrowHint(hud, player.GetComponent<SnowballThrower>());
             ConfigureMouse(floor, surface, blocks);
+            ConfigureGifts(GameObject.Find("Mouse Raider").GetComponent<MouseRaider>(), hud);
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene))
@@ -135,6 +136,38 @@ namespace SnowGame.Editor
                     frames.GetArrayElementAtIndex(i).objectReferenceValue = Sprite("characters/" + sheet, sheet + "_" + i);
             }
             settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        internal static void ConfigureGifts(MouseRaider mouse, Transform hud)
+        {
+            var pile = GameObject.Find("Christmas Tree").AddComponent<GiftPile>();
+            var stock = new SerializedObject(pile);
+            var gifts = stock.FindProperty("gifts");
+            string[] colors = { "red", "green", "blue", "green", "blue", "red" };
+            gifts.arraySize = colors.Length;
+            for (int i = 0; i < colors.Length; i++)
+                gifts.GetArrayElementAtIndex(i).objectReferenceValue = Sprite("objects/gift_" + colors[i]);
+            stock.ApplyModifiedPropertiesWithoutUndo();
+
+            var parcel = new GameObject("Carried Gift").AddComponent<SpriteRenderer>();
+            parcel.transform.SetParent(mouse.transform, false);
+            parcel.transform.localPosition = Vector3.up * 1.1f;
+            parcel.transform.localScale = Vector3.one * 0.7f;
+            parcel.sprite = Sprite("objects/gift_red");
+            parcel.sortingOrder = 7;
+            parcel.enabled = false;
+            var raider = new SerializedObject(mouse);
+            raider.FindProperty("pile").objectReferenceValue = pile;
+            raider.FindProperty("parcel").objectReferenceValue = parcel;
+            raider.FindProperty("stealSound").objectReferenceValue = Sound("mouse_steal");
+            raider.ApplyModifiedPropertiesWithoutUndo();
+
+            var tray = new GameObject("Gifts Remaining");
+            tray.transform.SetParent(hud, false);
+            tray.transform.localPosition = new Vector3((82f - 48) / Cell, (502f - 28) / Cell, 0f);
+            var counter = new SerializedObject(tray.AddComponent<GiftCounter>());
+            counter.FindProperty("pile").objectReferenceValue = pile;
+            counter.ApplyModifiedPropertiesWithoutUndo();
         }
 
         internal static void ConfigureSnowball(GameObject player, Tilemap floor, Tilemap blocks)

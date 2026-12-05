@@ -13,7 +13,7 @@ namespace SnowGame.Editor
             var mouse = (MouseRaider)target;
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("State", mouse.State.ToString());
-            if (mouse.State == MouseRaider.Phase.Approaching || mouse.State == MouseRaider.Phase.AtGifts)
+            if (mouse.State == MouseRaider.Phase.Approaching || mouse.State == MouseRaider.Phase.AtGifts || mouse.State == MouseRaider.Phase.Carrying)
                 EditorGUILayout.LabelField("Occupied cell", mouse.OccupiedCell.ToString());
         }
 
