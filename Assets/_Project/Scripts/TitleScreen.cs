@@ -20,7 +20,7 @@ namespace SnowGame
         private Page page;
         private int selected;
         private Texture2D picture, shade, panel, panelLocked, frame, star, nutcracker, king, gift, pathOn, pathOff;
-        private GUIStyle titleStyle, hintStyle, buttonStyle, nameStyle, smallStyle;
+        private GUIStyle titleStyle, hintStyle, buttonStyle, nameStyle, smallStyle, wonStyle, scoreStyle;
 
         public static bool IsOpen => instance;
 
@@ -76,6 +76,10 @@ namespace SnowGame
             if (keyboard.escapeKey.wasPressedThisFrame) page = Page.Title;
             if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame) Select(selected - 1);
             if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame) Select(selected + 1);
+            // In the snake the round straight above or below round i is round 9 - i.
+            if (keyboard.upArrowKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame
+                || keyboard.wKey.wasPressedThisFrame || keyboard.sKey.wasPressedThisFrame)
+                Select(RoundProgress.Count - 1 - selected);
             if (confirm) StartRound(selected);
         }
 
@@ -89,7 +93,7 @@ namespace SnowGame
         {
             RoundProgress.Current = round;
             Time.timeScale = 1f;
-            MusicPlayer.Play(round == RoundProgress.Count - 1 ? MusicPlayer.Final
+            MusicPlayer.Play(RoundProgress.IsFinal(round) ? MusicPlayer.Final
                 : round == 0 ? MusicPlayer.Round1 : MusicPlayer.Rounds2And3);
             instance = null;
             Destroy(gameObject);
@@ -129,38 +133,79 @@ namespace SnowGame
             GUI.Label(new Rect(0, ReferenceHeight - 60, width, 30), "Enter — играть   ·   WASD — ходить   ·   Esc — пауза", hintStyle);
         }
 
+        // Ten rounds as a snake: 1–5 left to right on top, 6–10 right to left below.
+        private const int PerRow = 5;
+        private const float Node = 96f, NodeHeight = 112f, Gap = 24f, RowTop = 150f, RowStep = 160f;
+
+        private static Rect RoundBox(int round, float width)
+        {
+            int row = round / PerRow;
+            int column = row % 2 == 0 ? round % PerRow : PerRow - 1 - round % PerRow;
+            float left = (width - (PerRow * Node + (PerRow - 1) * Gap)) / 2;
+            return new Rect(left + column * (Node + Gap), RowTop + row * RowStep, Node, NodeHeight);
+        }
+
         private void DrawMap(float width)
         {
             GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), shade);
-            GUI.Label(new Rect(0, 40, width, 50), Localization.Get("map_title", "Карта раундов"), titleStyle);
-
-            const float node = 120f, gap = 30f, top = 210f;
-            float left = (width - (RoundProgress.Count * node + (RoundProgress.Count - 1) * gap)) / 2;
+            DrawScore(width);
 
             // The path between rounds: gold up to the newest open round, grey after it.
             for (int i = 0; i < RoundProgress.Count - 1; i++)
-            {
-                var texture = RoundProgress.IsOpen(i + 1) ? pathOn : pathOff;
-                float x0 = left + i * (node + gap) + node;
-                for (float x = x0 + 3; x < x0 + gap - 3; x += 8)
-                    GUI.DrawTexture(new Rect(x, top + node / 2 - 2, 4, 4), texture);
-            }
+                DrawPath(RoundBox(i, width), RoundBox(i + 1, width), RoundProgress.IsOpen(i + 1) ? pathOn : pathOff);
 
             for (int i = 0; i < RoundProgress.Count; i++)
-                DrawRound(i, new Rect(left + i * (node + gap), top, node, node));
+                DrawRound(i, RoundBox(i, width));
 
             float bx = (width - 420) / 2;
-            if (GUI.Button(new Rect(bx, 420, 200, 44), Localization.Get("map_start", "В бой!"), buttonStyle))
+            if (GUI.Button(new Rect(bx, 446, 200, 40), Localization.Get("map_start", "В бой!"), buttonStyle))
                 StartRound(selected);
-            if (GUI.Button(new Rect(bx + 220, 420, 200, 44), Localization.Get("btn_back", "Назад"), buttonStyle))
+            if (GUI.Button(new Rect(bx + 220, 446, 200, 40), Localization.Get("btn_back", "Назад"), buttonStyle))
                 page = Page.Title;
-            GUI.Label(new Rect(0, 480, width, 30), "← → — выбрать раунд   ·   Enter — начать   ·   Esc — назад", hintStyle);
+            GUI.Label(new Rect(0, 496, width, 30), "← → ↑ ↓ — выбрать раунд   ·   Enter — начать   ·   Esc — назад", hintStyle);
+        }
+
+        // Total score over all played rounds: Nutcracker on the left, Mouse King on the right.
+        private void DrawScore(float width)
+        {
+            int player = RoundProgress.TotalPlayer, kingTotal = RoundProgress.TotalKing;
+            float cx = width / 2;
+            GUI.Label(new Rect(0, 14, width, 24), Localization.Get("map_score_title", "Общий счёт с Мышиным королём"), nameStyle);
+            if (nutcracker) GUI.DrawTexture(new Rect(cx - 190, 40, 48, 48), nutcracker);
+            if (king) GUI.DrawTexture(new Rect(cx + 142, 40, 48, 48), king);
+
+            var lead = new Color(0.94f, 0.75f, 0.24f);
+            var behind = new Color(0.8f, 0.85f, 0.95f);
+            scoreStyle.normal.textColor = player >= kingTotal ? lead : behind;
+            GUI.Label(new Rect(cx - 140, 42, 110, 44), player.ToString(), scoreStyle);
+            GUI.Label(new Rect(cx - 30, 42, 60, 44), ":", titleStyle);
+            scoreStyle.normal.textColor = kingTotal > player ? lead : behind;
+            GUI.Label(new Rect(cx + 30, 42, 110, 44), kingTotal.ToString(), scoreStyle);
+            GUI.Label(new Rect(0, 90, width, 20),
+                player > kingTotal ? Localization.Get("map_score_ahead", "Щелкунчик впереди")
+                : player < kingTotal ? Localization.Get("map_score_behind", "Король впереди — обгони его!")
+                : Localization.Get("map_score_even", "Пока ничья"), smallStyle);
+        }
+
+        private static void DrawPath(Rect from, Rect to, Texture2D dot)
+        {
+            Vector2 a = from.center, b = to.center;
+            bool sameRow = Mathf.Approximately(a.y, b.y);
+            // Dots only in the gap between the boxes.
+            Vector2 start = sameRow ? new Vector2(a.x + Mathf.Sign(b.x - a.x) * Node / 2, a.y) : new Vector2(a.x, from.yMax);
+            Vector2 end = sameRow ? new Vector2(b.x - Mathf.Sign(b.x - a.x) * Node / 2, b.y) : new Vector2(b.x, to.y);
+            float length = Vector2.Distance(start, end);
+            for (float d = 4; d < length - 3; d += 8)
+            {
+                var p = Vector2.Lerp(start, end, d / length);
+                GUI.DrawTexture(new Rect(p.x - 2, p.y - 2, 4, 4), dot);
+            }
         }
 
         private void DrawRound(int round, Rect box)
         {
             bool open = RoundProgress.IsOpen(round);
-            bool final = round == RoundProgress.Count - 1;
+            bool final = RoundProgress.IsFinal(round);
 
             if (round == selected)
                 GUI.DrawTexture(new Rect(box.x - 3, box.y - 3, box.width + 6, box.height + 6), frame);
@@ -172,33 +217,49 @@ namespace SnowGame
             var icon = final ? king : gift;
             var old = GUI.color;
             GUI.color = open ? Color.white : new Color(1, 1, 1, 0.35f);
-            if (icon) GUI.DrawTexture(new Rect(box.center.x - 20, box.y + 10, 40, 40), icon, ScaleMode.ScaleToFit);
+            if (icon) GUI.DrawTexture(new Rect(box.center.x - 16, box.y + 6, 32, 32), icon, ScaleMode.ScaleToFit);
             GUI.color = old;
 
             string label = final ? Localization.Get("map_final", "Финал")
                 : string.Format(Localization.Get("map_round", "Раунд {0}"), round + 1);
-            GUI.Label(new Rect(box.x, box.y + 52, box.width, 20), label, smallStyle);
-            GUI.Label(new Rect(box.x, box.y + 70, box.width, 22),
-                Localization.Get("room_" + (round + 1), "Комната " + (round + 1)), nameStyle);
+            GUI.Label(new Rect(box.x, box.y + 38, box.width, 18), label, smallStyle);
+            GUI.Label(new Rect(box.x, box.y + 54, box.width, 20), RoomName(round), nameStyle);
 
             if (!open)
             {
-                GUI.Label(new Rect(box.x, box.y + 94, box.width, 20), Localization.Get("map_locked", "Закрыто"), smallStyle);
+                GUI.Label(new Rect(box.x, box.y + 78, box.width, 18), Localization.Get("map_locked", "Закрыто"), smallStyle);
             }
-            else if (star)
+            else
             {
-                int got = RoundProgress.Stars(round);
-                for (int s = 0; s < 3; s++)
+                if (star)
                 {
-                    GUI.color = s < got ? Color.white : new Color(0.25f, 0.27f, 0.35f, 1f);
-                    GUI.DrawTexture(new Rect(box.center.x - 33 + s * 22, box.y + 94, 20, 20), star);
+                    int got = RoundProgress.Stars(round);
+                    for (int s = 0; s < 3; s++)
+                    {
+                        GUI.color = s < got ? Color.white : new Color(0.25f, 0.27f, 0.35f, 1f);
+                        GUI.DrawTexture(new Rect(box.center.x - 26 + s * 18, box.y + 76, 16, 16), star);
+                    }
+                    GUI.color = old;
                 }
-                GUI.color = old;
+                // Round result: Nutcracker : King, gold when the Nutcracker won.
+                if (RoundProgress.WasPlayed(round))
+                {
+                    var style = RoundProgress.Won(round) ? wonStyle : smallStyle;
+                    GUI.Label(new Rect(box.x, box.y + 92, box.width, 18),
+                        RoundProgress.PlayerScore(round) + " : " + RoundProgress.KingScore(round), style);
+                }
             }
 
             // The Nutcracker stands above the round that will start.
             if (round == selected && nutcracker)
-                GUI.DrawTexture(new Rect(box.center.x - 24, box.y - 56, 48, 48), nutcracker);
+                GUI.DrawTexture(new Rect(box.center.x - 20, box.y - 42, 40, 40), nutcracker);
+        }
+
+        // Rounds 1–9 go through the three rooms in turn, the final is under the tree.
+        private static string RoomName(int round)
+        {
+            int room = RoundProgress.IsFinal(round) ? 4 : round % 3 + 1;
+            return Localization.Get("room_" + room, "Комната " + room);
         }
 
         private void EnsureStyles()
@@ -215,6 +276,9 @@ namespace SnowGame
             hintStyle.normal.textColor = new Color(0.8f, 0.85f, 0.95f);
             nameStyle = new GUIStyle(titleStyle) { fontSize = 15 };
             smallStyle = new GUIStyle(hintStyle) { fontSize = 12 };
+            wonStyle = new GUIStyle(smallStyle) { fontStyle = FontStyle.Bold };
+            wonStyle.normal.textColor = new Color(0.94f, 0.75f, 0.24f);
+            scoreStyle = new GUIStyle(titleStyle) { fontSize = 36 };
             buttonStyle = PauseMenu.RedButton();
         }
 

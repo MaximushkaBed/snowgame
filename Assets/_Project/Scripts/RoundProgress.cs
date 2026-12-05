@@ -2,30 +2,51 @@ using UnityEngine;
 
 namespace SnowGame
 {
-    // Which rounds are open and how many stars each one got. Saved between launches (PlayerPrefs).
-    // Round logic calls Complete(round, stars) when a round is won; the round map reads the rest.
+    // Ten rounds: which are open, stars, and the score against the Mouse King. Saved between launches.
+    // When a round ends, round logic calls Finish(round, playerScore, kingScore, stars).
+    // The next round opens only if the Nutcracker scored more than the King.
     public static class RoundProgress
     {
-        public const int Count = 4; // three rooms and the final with the Mouse King
+        public const int Count = 10; // the last one is the final with the Mouse King himself
 
         private const string OpenedKey = "rounds.opened";
         private const string StarsKey = "rounds.stars.";
+        private const string PlayerKey = "rounds.player.";
+        private const string KingKey = "rounds.king.";
+        private const string PlayedKey = "rounds.played.";
 
-        // Round chosen on the map, 0-based. Scenes for rounds read it to pick their waves.
+        // Round chosen on the map, 0-based. Round logic reads it to pick waves and the score threshold.
         public static int Current { get; set; }
+
+        public static bool IsFinal(int round) => round == Count - 1;
 
         // How many rounds can be played: round 0 is always open.
         public static int Opened => Mathf.Clamp(PlayerPrefs.GetInt(OpenedKey, 1), 1, Count);
 
-        public static int Stars(int round) => PlayerPrefs.GetInt(StarsKey + round, 0);
-
         public static bool IsOpen(int round) => round < Opened;
+        public static bool WasPlayed(int round) => PlayerPrefs.GetInt(PlayedKey + round, 0) == 1;
+        public static int Stars(int round) => PlayerPrefs.GetInt(StarsKey + round, 0);
+        public static int PlayerScore(int round) => PlayerPrefs.GetInt(PlayerKey + round, 0);
+        public static int KingScore(int round) => PlayerPrefs.GetInt(KingKey + round, 0);
+        public static bool Won(int round) => WasPlayed(round) && PlayerScore(round) > KingScore(round);
 
-        public static void Complete(int round, int stars)
+        // Score over all played rounds: the game is about overtaking the King in total.
+        public static int TotalPlayer => Sum(PlayerScore);
+        public static int TotalKing => Sum(KingScore);
+
+        public static void Finish(int round, int playerScore, int kingScore, int stars)
         {
+            // Keep the best attempt: the one where the Nutcracker is furthest ahead of the King.
+            bool better = !WasPlayed(round) || playerScore - kingScore > PlayerScore(round) - KingScore(round);
+            if (better)
+            {
+                PlayerPrefs.SetInt(PlayerKey + round, playerScore);
+                PlayerPrefs.SetInt(KingKey + round, kingScore);
+                PlayerPrefs.SetInt(PlayedKey + round, 1);
+            }
             if (stars > Stars(round))
                 PlayerPrefs.SetInt(StarsKey + round, Mathf.Clamp(stars, 0, 3));
-            if (round + 1 >= Opened)
+            if (playerScore > kingScore && round + 1 >= Opened)
                 PlayerPrefs.SetInt(OpenedKey, Mathf.Min(round + 2, Count));
             PlayerPrefs.Save();
         }
@@ -34,8 +55,21 @@ namespace SnowGame
         {
             PlayerPrefs.DeleteKey(OpenedKey);
             for (int i = 0; i < Count; i++)
+            {
                 PlayerPrefs.DeleteKey(StarsKey + i);
+                PlayerPrefs.DeleteKey(PlayerKey + i);
+                PlayerPrefs.DeleteKey(KingKey + i);
+                PlayerPrefs.DeleteKey(PlayedKey + i);
+            }
             PlayerPrefs.Save();
+        }
+
+        private static int Sum(System.Func<int, int> score)
+        {
+            int total = 0;
+            for (int i = 0; i < Count; i++)
+                if (WasPlayed(i)) total += score(i);
+            return total;
         }
     }
 }

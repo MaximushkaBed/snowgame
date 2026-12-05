@@ -65,5 +65,9 @@ map_round;Раунд {0};Round {0};{0}-раунд
 map_final;Финал;Final;Финал
 map_locked;Закрыто;Locked;Жабық
 map_start;В бой!;Fight!;Шайқасқа!
+map_score_title;Общий счёт с Мышиным королём;Total score vs the Mouse King;Тышқан патшамен жалпы есеп
+map_score_ahead;Щелкунчик впереди;Nutcracker is ahead;Шелкунчик алда
+map_score_behind;Король впереди — обгони его!;The King is ahead — catch up!;Патша алда — оны оз!
+map_score_even;Пока ничья;It's a tie;Әзірге тең
 btn_back;Назад;Back;Артқа
 btn_map;Карта раундов;Round map;Раундтар картасы
