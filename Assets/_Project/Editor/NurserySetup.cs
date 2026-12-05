@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.Tilemaps;
 
@@ -47,7 +48,8 @@ namespace SnowGame.Editor
             Place("Nursery Background", Sprite("background/room_background_no_snow"), 320, 304, -10);
             PaintBoard();
             Place("Christmas Tree", Sprite("objects/tree_big"), 324, 374, 4);
-            Place("Nutcracker", Sprite("characters/nutcracker_right", "nutcracker_right_0"), 96, 278, 5);
+            var player = Place("Nutcracker", Sprite("characters/nutcracker_right", "nutcracker_right_0"), 96, 278, 5);
+            ConfigurePlayer(player);
 
             var hud = new GameObject("HUD Artwork").transform;
             Place("Bar", Sprite("ui/hud_bar"), 320, 28, 10, hud);
@@ -58,6 +60,21 @@ namespace SnowGame.Editor
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene))
                 throw new IOException($"Could not save {path}");
+        }
+
+        internal static void ConfigurePlayer(GameObject player)
+        {
+            var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Settings/InputSystem_Actions.inputactions");
+            if (!actions || actions.FindAction("Player/Move") == null)
+                throw new InvalidOperationException("Missing input action Player/Move");
+
+            var input = player.GetComponent<PlayerInput>() ?? player.AddComponent<PlayerInput>();
+            input.actions = actions;
+            input.defaultActionMap = "Player";
+            input.defaultControlScheme = "Keyboard&Mouse";
+            input.notificationBehavior = PlayerNotifications.InvokeCSharpEvents;
+            if (!player.GetComponent<GridMovement>())
+                player.AddComponent<GridMovement>();
         }
 
         private static void ConfigureCamera(Camera camera)
@@ -125,7 +142,7 @@ namespace SnowGame.Editor
         }
 
         // Artwork coordinates start at the top left. Board cell (0, 0) starts at pixel (48, 502).
-        private static void Place(string name, Sprite sprite, int x, int y, int order, Transform parent = null)
+        private static GameObject Place(string name, Sprite sprite, int x, int y, int order, Transform parent = null)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -133,6 +150,7 @@ namespace SnowGame.Editor
             var renderer = go.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
             renderer.sortingOrder = order;
+            return go;
         }
     }
 }
