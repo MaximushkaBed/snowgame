@@ -15,6 +15,7 @@ namespace SnowGame
         [SerializeField] private TileBase iceTile;
         [SerializeField] private TileBase alternateIceTile;
         [SerializeField] private AudioClip slideSound;
+        [SerializeField, Min(0.01f)] private float secondsPerStep = 0.16f;
         [SerializeField, Min(0.01f)] private float secondsPerSlideCell = 0.14f;
         [SerializeField] private Sprite upSprite;
         [SerializeField] private Sprite downSprite;
@@ -25,6 +26,8 @@ namespace SnowGame
         private SpriteRenderer character;
         private AudioSource audioSource;
         private Vector2Int previousAxes;
+        private Vector3Int heldDirection;
+        private float nextStepTime;
         private bool isSliding;
         private Vector3 lastCellPosition;
 
@@ -44,6 +47,7 @@ namespace SnowGame
         {
             input.onActionTriggered -= OnInput;
             previousAxes = Vector2Int.zero;
+            heldDirection = Vector3Int.zero;
             if (isSliding)
             {
                 StopAllCoroutines();
@@ -58,20 +62,31 @@ namespace SnowGame
                 return;
 
             Vector2Int axes = Vector2Int.RoundToInt(context.ReadValue<Vector2>());
-            Vector2Int previous = previousAxes;
-            previousAxes = axes;
-            if (isSliding || !context.performed || context.control is ButtonControl button && !button.isPressed)
+            if (axes == previousAxes)
                 return;
 
-            if (axes.x != 0 && axes.x != previous.x)
-                Step(new Vector3Int(axes.x, 0, 0), axes.x > 0 ? rightSprite : leftSprite);
-            else if (axes.y != 0 && axes.y != previous.y)
-                Step(new Vector3Int(0, axes.y, 0), axes.y > 0 ? upSprite : downSprite);
+            // The most recently pressed axis takes priority when two directions are held.
+            bool horizontal = axes.x != 0 && (axes.y == 0 || axes.x != previousAxes.x);
+            heldDirection = horizontal ? new Vector3Int(axes.x, 0, 0) : new Vector3Int(0, axes.y, 0);
+            previousAxes = axes;
+            if (!isSliding && Time.timeScale > 0f && heldDirection != Vector3Int.zero && context.performed &&
+                !(context.control is ButtonControl button && !button.isPressed))
+                Step(heldDirection);
         }
 
-        private void Step(Vector3Int direction, Sprite facing)
+        private void Update()
         {
-            character.sprite = facing;
+            if (!isSliding && heldDirection != Vector3Int.zero && Time.time >= nextStepTime && Time.timeScale > 0f)
+                Step(heldDirection);
+        }
+
+        private void Step(Vector3Int direction)
+        {
+            nextStepTime = Time.time + secondsPerStep;
+            if (direction.x != 0)
+                character.sprite = direction.x > 0 ? rightSprite : leftSprite;
+            else
+                character.sprite = direction.y > 0 ? upSprite : downSprite;
             Vector3Int current = floor.WorldToCell(transform.position);
             Vector3Int next = current + direction;
             if (!CanEnter(next))
@@ -116,6 +131,7 @@ namespace SnowGame
                 cell = next;
             } while (IsIce(cell) && CanEnter(cell + direction));
 
+            nextStepTime = Time.time + secondsPerStep;
             isSliding = false;
         }
     }
