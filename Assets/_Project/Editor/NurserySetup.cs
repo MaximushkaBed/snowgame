@@ -95,8 +95,11 @@ namespace SnowGame.Editor
             }
             settings.ApplyModifiedPropertiesWithoutUndo();
             ConfigureWalkAnimation(player);
-            if (!player.TryGetComponent<IceSlideTrail>(out _))
-                player.AddComponent<IceSlideTrail>();
+            if (!player.TryGetComponent(out IceSlideTrail trail))
+                trail = player.AddComponent<IceSlideTrail>();
+            var trailSettings = new SerializedObject(trail);
+            trailSettings.FindProperty("skidMark").objectReferenceValue = Sprite("objects/ice_skid");
+            trailSettings.ApplyModifiedPropertiesWithoutUndo();
         }
 
         internal static void ConfigureWalkAnimation(GameObject player)

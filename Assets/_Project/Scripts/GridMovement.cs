@@ -27,6 +27,7 @@ namespace SnowGame
 
         public event System.Action<Vector3Int> EnteredCell;
         public event System.Action<Vector3Int> Walked;
+        public event System.Action<Vector3, Vector3Int> SlideCellStarted;
         public Vector3Int HeldDirection => moveInput.Direction;
         public bool IsSliding => slide.IsActive;
         public Vector3Int SlideTargetCell => slide.TargetCell;
@@ -123,6 +124,7 @@ namespace SnowGame
                 return false;
 
             slide.BeginCell(direction, next, transform.position, PositionInNextCell(current, next));
+            SlideCellStarted?.Invoke(floor.GetCellCenterWorld(current), direction);
             return true;
         }
 

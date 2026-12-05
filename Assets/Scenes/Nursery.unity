@@ -620,10 +620,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c77d5b1a61e04d2fb4a7053c45c6f3c3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SnowGame.IceSlideTrail
-  lifetime: 0.12
-  widthInPixels: 3
-  footOffset: {x: 0, y: 0.125}
-  color: {r: 0.8156863, g: 0.96862745, b: 1, a: 0.8627451}
+  skidMark: {fileID: 21300000, guid: 3372fa3755734ef7974d0a8bcaf6a4f4, type: 3}
+  lifetime: 0.85
 --- !u!1 &134376870
 GameObject:
   m_ObjectHideFlags: 0
