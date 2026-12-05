@@ -1,20 +1,18 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace SnowGame
 {
-    // Esc pauses the game: time stops, sound pauses, a menu offers continue / restart / quit.
+    // Esc pauses the game: time stops, game sounds pause, music gets quieter,
+    // a menu offers continue / restart / quit.
     // Creates itself after the first scene loads, so nothing has to be placed in the scene.
     public sealed class PauseMenu : MonoBehaviour
     {
         private const float ReferenceHeight = 552f;
-        private const string Language = "ru";
 
         private static PauseMenu instance;
 
-        private readonly Dictionary<string, string> texts = new();
         private bool paused;
         private GUIStyle titleStyle;
         private GUIStyle buttonStyle;
@@ -34,13 +32,13 @@ namespace SnowGame
 
         private void Awake()
         {
-            LoadTexts();
             shade = Solid(new Color(0.05f, 0.07f, 0.14f, 0.7f));
             panel = Solid(new Color(0.11f, 0.16f, 0.29f, 1f));
         }
 
         private void Update()
         {
+            if (TitleScreen.IsOpen) return; // the start screen has its own buttons
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
                 SetPaused(!paused);
@@ -51,6 +49,7 @@ namespace SnowGame
             paused = value;
             Time.timeScale = value ? 0f : 1f;
             AudioListener.pause = value;
+            MusicPlayer.SetPaused(value);
         }
 
         private void Restart()
@@ -59,7 +58,7 @@ namespace SnowGame
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
-        private static void Quit()
+        public static void QuitGame()
         {
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
@@ -81,15 +80,15 @@ namespace SnowGame
             GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), shade);
             var box = new Rect((width - 260) / 2, 150, 260, 250);
             GUI.DrawTexture(box, panel);
-            GUI.Label(new Rect(box.x, box.y + 18, box.width, 40), Text("pause_title", "Пауза"), titleStyle);
+            GUI.Label(new Rect(box.x, box.y + 18, box.width, 40), Localization.Get("pause_title", "Пауза"), titleStyle);
 
             float y = box.y + 80;
-            if (GUI.Button(new Rect(box.x + 30, y, 200, 40), Text("btn_continue", "Продолжить"), buttonStyle))
+            if (GUI.Button(new Rect(box.x + 30, y, 200, 40), Localization.Get("btn_continue", "Продолжить"), buttonStyle))
                 SetPaused(false);
-            if (GUI.Button(new Rect(box.x + 30, y + 52, 200, 40), Text("btn_restart_round", "Начать раунд заново"), buttonStyle))
+            if (GUI.Button(new Rect(box.x + 30, y + 52, 200, 40), Localization.Get("btn_restart_round", "Начать раунд заново"), buttonStyle))
                 Restart();
-            if (GUI.Button(new Rect(box.x + 30, y + 104, 200, 40), Text("btn_quit", "Выйти из игры"), buttonStyle))
-                Quit();
+            if (GUI.Button(new Rect(box.x + 30, y + 104, 200, 40), Localization.Get("btn_quit", "Выйти из игры"), buttonStyle))
+                QuitGame();
         }
 
         private void EnsureStyles()
@@ -102,30 +101,18 @@ namespace SnowGame
                 fontStyle = FontStyle.Bold,
                 normal = { textColor = Color.white }
             };
-            buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = 16, fontStyle = FontStyle.Bold };
-            buttonStyle.normal.background = Solid(new Color(0.78f, 0.2f, 0.24f));
-            buttonStyle.hover.background = Solid(new Color(0.88f, 0.31f, 0.35f));
-            buttonStyle.active.background = Solid(new Color(0.6f, 0.12f, 0.16f));
-            buttonStyle.normal.textColor = buttonStyle.hover.textColor = buttonStyle.active.textColor = Color.white;
+            buttonStyle = RedButton();
         }
 
-        private string Text(string key, string fallback) =>
-            texts.TryGetValue(key, out var value) && value.Length > 0 ? value : fallback;
-
-        // Localization.csv: key;ru;en;kk
-        private void LoadTexts()
+        // Red button in the Nutcracker's uniform colour. Call only from OnGUI (needs GUI.skin).
+        public static GUIStyle RedButton()
         {
-            var file = Resources.Load<TextAsset>("Localization");
-            if (!file) return;
-            var lines = file.text.Split('\n');
-            int column = System.Array.IndexOf(lines[0].Trim().Split(';'), Language);
-            if (column < 0) return;
-            for (int i = 1; i < lines.Length; i++)
-            {
-                var cells = lines[i].Trim().Split(';');
-                if (cells.Length > column)
-                    texts[cells[0]] = cells[column];
-            }
+            var style = new GUIStyle(GUI.skin.button) { fontSize = 16, fontStyle = FontStyle.Bold };
+            style.normal.background = Solid(new Color(0.78f, 0.2f, 0.24f));
+            style.hover.background = Solid(new Color(0.88f, 0.31f, 0.35f));
+            style.active.background = Solid(new Color(0.6f, 0.12f, 0.16f));
+            style.normal.textColor = style.hover.textColor = style.active.textColor = Color.white;
+            return style;
         }
 
         private static Texture2D Solid(Color color)
