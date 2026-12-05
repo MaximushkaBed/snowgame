@@ -17,6 +17,8 @@ namespace SnowGame.Editor
             EditorGUILayout.LabelField("Play Mode", EditorStyles.boldLabel);
             EditorGUILayout.LabelField("Held direction", movement.HeldDirection.ToString());
             EditorGUILayout.LabelField("Sliding", movement.IsSliding ? "Yes" : "No");
+            if (movement.IsSliding)
+                EditorGUILayout.LabelField("Slide target cell", movement.SlideTargetCell.ToString());
         }
 
         public override bool RequiresConstantRepaint() => Application.isPlaying;

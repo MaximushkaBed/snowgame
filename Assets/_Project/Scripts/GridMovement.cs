@@ -1,4 +1,3 @@
-using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
@@ -27,16 +26,16 @@ namespace SnowGame
         [SerializeField] private Sprite rightSprite;
 
         public event System.Action<Vector3Int> EnteredCell;
+        public Vector3Int HeldDirection => moveInput.Direction;
+        public bool IsSliding => slide.IsActive;
+        public Vector3Int SlideTargetCell => slide.TargetCell;
 
         private PlayerInput input;
         private SpriteRenderer character;
         private AudioSource audioSource;
         private readonly GridMoveInput moveInput = new GridMoveInput();
-        public Vector3Int HeldDirection => moveInput.Direction;
-        public bool IsSliding => isSliding;
+        private readonly GridIceSlide slide = new GridIceSlide();
         private float nextStepTime;
-        private bool isSliding;
-        private Vector3 lastCellPosition;
 
         private void Awake()
         {
@@ -54,23 +53,28 @@ namespace SnowGame
         {
             input.onActionTriggered -= OnInput;
             moveInput.Reset();
-            if (isSliding)
+            if (IsSliding)
             {
-                StopAllCoroutines();
-                transform.position = lastCellPosition;
-                isSliding = false;
+                transform.position = slide.LastReachedPosition;
+                slide.Stop();
             }
         }
 
         private void OnInput(InputAction.CallbackContext context)
         {
-            if (moveInput.ReadPress(context) && !isSliding && Time.timeScale > 0f)
+            if (moveInput.ReadPress(context) && !IsSliding && Time.timeScale > 0f)
                 Step(HeldDirection);
         }
 
         private void Update()
         {
-            if (!isSliding && HeldDirection != Vector3Int.zero && Time.time >= nextStepTime && Time.timeScale > 0f)
+            if (IsSliding)
+            {
+                AdvanceSlide();
+                return;
+            }
+
+            if (HeldDirection != Vector3Int.zero && Time.time >= nextStepTime && Time.timeScale > 0f)
                 Step(HeldDirection);
         }
 
@@ -87,10 +91,12 @@ namespace SnowGame
                 return;
 
             // Keep the feet at their original offset inside the cell.
-            transform.position += floor.GetCellCenterWorld(next) - floor.GetCellCenterWorld(current);
+            transform.position = PositionInNextCell(current, next);
             EnteredCell?.Invoke(next);
-            if (IsIce(next) && CanEnter(next + direction))
-                StartCoroutine(Slide(next, direction));
+            if (!isActiveAndEnabled || !TryStartSlideCell(next, direction))
+                return;
+            if (slideSound)
+                audioSource.PlayOneShot(slideSound);
         }
 
         private bool CanEnter(Vector3Int cell)
@@ -98,37 +104,36 @@ namespace SnowGame
             return floor.HasTile(cell) && !snowBlocks.HasTile(cell);
         }
 
-        private bool IsIce(Vector3Int cell)
+        private Vector3 PositionInNextCell(Vector3Int current, Vector3Int next)
         {
-            TileBase tile = surface.GetTile(cell);
-            return tile && (tile == iceTile || tile == alternateIceTile);
+            return transform.position + (floor.GetCellCenterWorld(next) - floor.GetCellCenterWorld(current));
         }
 
-        private IEnumerator Slide(Vector3Int cell, Vector3Int direction)
+        private bool TryStartSlideCell(Vector3Int current, Vector3Int direction)
         {
-            isSliding = true;
-            if (slideSound)
-                audioSource.PlayOneShot(slideSound);
+            TileBase tile = surface.GetTile(current);
+            Vector3Int next = current + direction;
+            if (!tile || (tile != iceTile && tile != alternateIceTile) || !CanEnter(next))
+                return false;
 
-            do
-            {
-                Vector3Int next = cell + direction;
-                lastCellPosition = transform.position;
-                Vector3 destination = lastCellPosition + (floor.GetCellCenterWorld(next) - floor.GetCellCenterWorld(cell));
-                float elapsed = 0f;
-                while (elapsed < secondsPerSlideCell)
-                {
-                    yield return null;
-                    elapsed += Time.deltaTime;
-                    transform.position = Vector3.Lerp(lastCellPosition, destination, elapsed / secondsPerSlideCell);
-                }
-                transform.position = destination;
-                cell = next;
-                EnteredCell?.Invoke(cell);
-            } while (IsIce(cell) && CanEnter(cell + direction));
+            slide.BeginCell(direction, next, transform.position, PositionInNextCell(current, next));
+            return true;
+        }
 
+        private void AdvanceSlide()
+        {
+            bool arrived = slide.Advance(Time.deltaTime, secondsPerSlideCell, out Vector3 position);
+            transform.position = position;
+            if (!arrived)
+                return;
+
+            Vector3Int cell = slide.TargetCell;
+            EnteredCell?.Invoke(cell);
+            if (!IsSliding || TryStartSlideCell(cell, slide.Direction))
+                return;
+
+            slide.Stop();
             nextStepTime = Time.time + secondsPerStep;
-            isSliding = false;
         }
     }
 }
