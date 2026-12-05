@@ -29,6 +29,10 @@ namespace SnowGame
         public event System.Action<Vector3Int> Walked;
         public event System.Action<Vector3, Vector3Int> SlideCellStarted;
         public Vector3Int HeldDirection => moveInput.Direction;
+        public Vector3Int FacingDirection { get; private set; } = Vector3Int.right;
+        public Sprite FacingSprite => FacingDirection.x != 0
+            ? (FacingDirection.x > 0 ? rightSprite : leftSprite)
+            : (FacingDirection.y > 0 ? upSprite : downSprite);
         public bool IsSliding => slide.IsActive;
         public Vector3Int SlideTargetCell => slide.TargetCell;
 
@@ -83,10 +87,8 @@ namespace SnowGame
         private void Step(Vector3Int direction)
         {
             nextStepTime = Time.time + secondsPerStep;
-            if (direction.x != 0)
-                character.sprite = direction.x > 0 ? rightSprite : leftSprite;
-            else
-                character.sprite = direction.y > 0 ? upSprite : downSprite;
+            FacingDirection = direction;
+            character.sprite = FacingSprite;
             Vector3Int current = floor.WorldToCell(transform.position);
             Vector3Int next = current + direction;
             if (!CanEnter(next))

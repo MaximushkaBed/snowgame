@@ -22,6 +22,8 @@ namespace SnowGame
         public Vector3Int LastCell { get; private set; }
         public PickupResult LastResult { get; private set; }
         public event Action Collected;
+        public event Action AmountChanged;
+        public event Action SpendRejected;
 
         private GridMovement movement;
 
@@ -46,6 +48,21 @@ namespace SnowGame
         private void OnEnable() => movement.EnteredCell += OnCellEntered;
         private void OnDisable() => movement.EnteredCell -= OnCellEntered;
 
+        public bool TrySpend(int cost)
+        {
+            if (cost <= 0)
+                throw new ArgumentOutOfRangeException(nameof(cost));
+            if (Amount < cost)
+            {
+                SpendRejected?.Invoke();
+                return false;
+            }
+
+            Amount -= cost;
+            AmountChanged?.Invoke();
+            return true;
+        }
+
         private void OnCellEntered(Vector3Int cell)
         {
             LastCell = cell;
@@ -64,6 +81,7 @@ namespace SnowGame
             surface.SetTile(cell, null);
             Amount += Mathf.Min(amountPerTile, capacity - Amount);
             LastResult = PickupResult.Collected;
+            AmountChanged?.Invoke();
             Collected?.Invoke();
         }
     }

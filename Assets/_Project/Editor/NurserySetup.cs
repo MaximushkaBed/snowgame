@@ -57,6 +57,8 @@ namespace SnowGame.Editor
             Place("Mouse King Portrait", Sprite("ui/portrait_mouse_king"), 262, 28, 11, hud);
             Place("Snowflake", Sprite("ui/icon_snowflake"), 507, 28, 11, hud);
             SnowPickupSetup.Install(player, surface, hud);
+            ConfigureSnowball(player, floor, blocks);
+            SnowPickupSetup.ConfigureThrowHint(hud, player.GetComponent<SnowballThrower>());
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene))
@@ -100,6 +102,28 @@ namespace SnowGame.Editor
             var trailSettings = new SerializedObject(trail);
             trailSettings.FindProperty("skidMark").objectReferenceValue = Sprite("objects/ice_skid");
             trailSettings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        internal static void ConfigureSnowball(GameObject player, Tilemap floor, Tilemap blocks)
+        {
+            if (!player.TryGetComponent(out SnowballThrower thrower))
+                thrower = player.AddComponent<SnowballThrower>();
+            var settings = new SerializedObject(thrower);
+            settings.FindProperty("floor").objectReferenceValue = floor;
+            settings.FindProperty("blocks").objectReferenceValue = blocks;
+            settings.FindProperty("ball").objectReferenceValue = Sprite("objects/snowball");
+            settings.FindProperty("throwLeft").objectReferenceValue = Sprite("characters/nutcracker_throw_left", "nutcracker_throw_left_1");
+            settings.FindProperty("throwRight").objectReferenceValue = Sprite("characters/nutcracker_throw_right", "nutcracker_throw_right_1");
+            settings.FindProperty("throwSound").objectReferenceValue = Sound("snowball_throw");
+            settings.FindProperty("splatSound").objectReferenceValue = Sound("snowball_splat");
+            settings.FindProperty("emptySound").objectReferenceValue = Sound("no_snow");
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static AudioClip Sound(string name)
+        {
+            string path = "Assets/_Project/Audio/SFX/" + name + ".wav";
+            return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
         }
 
         internal static void ConfigureWalkAnimation(GameObject player)

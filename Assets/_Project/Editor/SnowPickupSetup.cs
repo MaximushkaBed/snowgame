@@ -72,6 +72,22 @@ namespace SnowGame.Editor
             meter.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        internal static void ConfigureThrowHint(Transform hud, SnowballThrower thrower)
+        {
+            var meter = hud.GetComponentInChildren<SnowMeter>();
+            var hint = MakeRect("Throw Hint", meter.transform, new Vector2(184, 26), new Vector2(-190, 0))
+                .gameObject.AddComponent<TextMeshProUGUI>();
+            hint.font = meter.transform.Find("Amount").GetComponent<TMP_Text>().font;
+            hint.alignment = TextAlignmentOptions.Center;
+            hint.fontSize = 15;
+            hint.raycastTarget = false;
+            hint.text = string.Empty;
+            var settings = new SerializedObject(meter);
+            settings.FindProperty("throwHint").objectReferenceValue = hint;
+            settings.FindProperty("thrower").objectReferenceValue = thrower;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         private static RectTransform MakeRect(string name, Transform parent, Vector2 size, Vector2 position)
         {
             var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
