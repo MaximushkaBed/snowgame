@@ -1,7 +1,6 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
 using UnityEngine.Tilemaps;
 
 namespace SnowGame
@@ -9,14 +8,19 @@ namespace SnowGame
     [RequireComponent(typeof(PlayerInput), typeof(SpriteRenderer), typeof(AudioSource))]
     public sealed class GridMovement : MonoBehaviour
     {
+        [Header("Board")]
         [SerializeField] private Tilemap floor;
         [SerializeField] private Tilemap snowBlocks;
         [SerializeField] private Tilemap surface;
         [SerializeField] private TileBase iceTile;
         [SerializeField] private TileBase alternateIceTile;
+        [Header("Movement")]
         [SerializeField] private AudioClip slideSound;
+        [Tooltip("Seconds between walking steps while a direction is held.")]
         [SerializeField, Min(0.01f)] private float secondsPerStep = 0.16f;
+        [Tooltip("Time to slide across one cell, in seconds.")]
         [SerializeField, Min(0.01f)] private float secondsPerSlideCell = 0.14f;
+        [Header("Facing")]
         [SerializeField] private Sprite upSprite;
         [SerializeField] private Sprite downSprite;
         [SerializeField] private Sprite leftSprite;
@@ -27,8 +31,9 @@ namespace SnowGame
         private PlayerInput input;
         private SpriteRenderer character;
         private AudioSource audioSource;
-        private Vector2Int previousAxes;
-        private Vector3Int heldDirection;
+        private readonly GridMoveInput moveInput = new GridMoveInput();
+        public Vector3Int HeldDirection => moveInput.Direction;
+        public bool IsSliding => isSliding;
         private float nextStepTime;
         private bool isSliding;
         private Vector3 lastCellPosition;
@@ -48,8 +53,7 @@ namespace SnowGame
         private void OnDisable()
         {
             input.onActionTriggered -= OnInput;
-            previousAxes = Vector2Int.zero;
-            heldDirection = Vector3Int.zero;
+            moveInput.Reset();
             if (isSliding)
             {
                 StopAllCoroutines();
@@ -60,26 +64,14 @@ namespace SnowGame
 
         private void OnInput(InputAction.CallbackContext context)
         {
-            if (context.action.name != "Move" || context.action.actionMap.name != "Player" || context.started)
-                return;
-
-            Vector2Int axes = Vector2Int.RoundToInt(context.ReadValue<Vector2>());
-            if (axes == previousAxes)
-                return;
-
-            // The most recently pressed axis takes priority when two directions are held.
-            bool horizontal = axes.x != 0 && (axes.y == 0 || axes.x != previousAxes.x);
-            heldDirection = horizontal ? new Vector3Int(axes.x, 0, 0) : new Vector3Int(0, axes.y, 0);
-            previousAxes = axes;
-            if (!isSliding && Time.timeScale > 0f && heldDirection != Vector3Int.zero && context.performed &&
-                !(context.control is ButtonControl button && !button.isPressed))
-                Step(heldDirection);
+            if (moveInput.ReadPress(context) && !isSliding && Time.timeScale > 0f)
+                Step(HeldDirection);
         }
 
         private void Update()
         {
-            if (!isSliding && heldDirection != Vector3Int.zero && Time.time >= nextStepTime && Time.timeScale > 0f)
-                Step(heldDirection);
+            if (!isSliding && HeldDirection != Vector3Int.zero && Time.time >= nextStepTime && Time.timeScale > 0f)
+                Step(HeldDirection);
         }
 
         private void Step(Vector3Int direction)
