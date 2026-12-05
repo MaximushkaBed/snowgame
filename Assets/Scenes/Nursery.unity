@@ -313,6 +313,7 @@ GameObject:
   - component: {fileID: 85699808}
   - component: {fileID: 85699811}
   - component: {fileID: 85699810}
+  - component: {fileID: 85699812}
   m_Layer: 0
   m_Name: Nutcracker
   m_TagString: Untagged
@@ -408,6 +409,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SnowGame.GridMovement
   floor: {fileID: 321938140}
   snowBlocks: {fileID: 1672249255}
+  surface: {fileID: 998853213}
+  iceTile: {fileID: 11400000, guid: 204a5dacc02b64d4eab14e4f51a22707, type: 2}
+  alternateIceTile: {fileID: 11400000, guid: fa34a608047da3f459ff6551780d3272, type: 2}
+  slideSound: {fileID: 8300000, guid: 48e70240ab9694a49bbe39bc15173a56, type: 3}
+  secondsPerSlideCell: 0.14
   upSprite: {fileID: 2257158577602735076, guid: 4faeb9287d6826445851f07d73305317, type: 3}
   downSprite: {fileID: 5267282647990669960, guid: 0e614019eed95384e8f1bf7b35ea3f37, type: 3}
   leftSprite: {fileID: -3783872130953231372, guid: 2ce4658465cd6214e88dab7866a2eada, type: 3}
@@ -442,6 +448,103 @@ MonoBehaviour:
   m_DefaultActionMap: Player
   m_SplitScreenIndex: -1
   m_Camera: {fileID: 0}
+--- !u!82 &85699812
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 85699807}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &134376870
 GameObject:
   m_ObjectHideFlags: 0
@@ -3565,11 +3668,15 @@ Tilemap:
     m_Data: {fileID: 11400000, guid: 204a5dacc02b64d4eab14e4f51a22707, type: 2}
   - m_RefCount: 18
     m_Data: {fileID: 11400000, guid: ff9c41deb21c37d41afb329e9a768902, type: 2}
+  - m_RefCount: 0
+    m_Data: {fileID: 0}
   m_TileSpriteArray:
   - m_RefCount: 20
     m_Data: {fileID: 21300000, guid: fa795630b9d010f4380a1a4a0855c21a, type: 3}
   - m_RefCount: 18
     m_Data: {fileID: 21300000, guid: 9e305102d24bcef4da8e0e8d59af8744, type: 3}
+  - m_RefCount: 0
+    m_Data: {fileID: 0}
   m_TileMatrixArray:
   - m_RefCount: 38
     m_Data:

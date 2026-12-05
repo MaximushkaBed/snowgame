@@ -46,10 +46,10 @@ namespace SnowGame.Editor
             var scene = EditorSceneManager.OpenScene(path);
             ConfigureCamera(Camera.main);
             Place("Nursery Background", Sprite("background/room_background_no_snow"), 320, 304, -10);
-            PaintBoard(out Tilemap floor, out Tilemap blocks);
+            PaintBoard(out Tilemap floor, out Tilemap surface, out Tilemap blocks);
             Place("Christmas Tree", Sprite("objects/tree_big"), 324, 374, 4);
             var player = Place("Nutcracker", Sprite("characters/nutcracker_right", "nutcracker_right_0"), 96, 278, 5);
-            ConfigurePlayer(player, floor, blocks);
+            ConfigurePlayer(player, floor, surface, blocks);
 
             var hud = new GameObject("HUD Artwork").transform;
             Place("Bar", Sprite("ui/hud_bar"), 320, 28, 10, hud);
@@ -62,21 +62,31 @@ namespace SnowGame.Editor
                 throw new IOException($"Could not save {path}");
         }
 
-        internal static void ConfigurePlayer(GameObject player, Tilemap floor, Tilemap blocks)
+        internal static void ConfigurePlayer(GameObject player, Tilemap floor, Tilemap surface, Tilemap blocks)
         {
             var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/Settings/InputSystem_Actions.inputactions");
             if (!actions || actions.FindAction("Player/Move") == null)
                 throw new InvalidOperationException("Missing input action Player/Move");
 
-            var input = player.GetComponent<PlayerInput>() ?? player.AddComponent<PlayerInput>();
+            if (!player.TryGetComponent(out PlayerInput input))
+                input = player.AddComponent<PlayerInput>();
             input.actions = actions;
             input.defaultActionMap = "Player";
             input.defaultControlScheme = "Keyboard&Mouse";
             input.notificationBehavior = PlayerNotifications.InvokeCSharpEvents;
-            var movement = player.GetComponent<GridMovement>() ?? player.AddComponent<GridMovement>();
+            if (!player.TryGetComponent(out AudioSource sound))
+                sound = player.AddComponent<AudioSource>();
+            sound.playOnAwake = false;
+            if (!player.TryGetComponent(out GridMovement movement))
+                movement = player.AddComponent<GridMovement>();
             var settings = new SerializedObject(movement);
             settings.FindProperty("floor").objectReferenceValue = floor;
             settings.FindProperty("snowBlocks").objectReferenceValue = blocks;
+            settings.FindProperty("surface").objectReferenceValue = surface;
+            settings.FindProperty("iceTile").objectReferenceValue = TileAsset("ice");
+            settings.FindProperty("alternateIceTile").objectReferenceValue = TileAsset("ice_alt");
+            settings.FindProperty("slideSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(
+                "Assets/_Project/Audio/SFX/ice_slide.wav");
             foreach (string direction in new[] { "up", "down", "left", "right" })
             {
                 string sheet = "nutcracker_" + direction;
@@ -101,11 +111,11 @@ namespace SnowGame.Editor
             pixelCamera.gridSnapping = PixelPerfectCamera.GridSnapping.PixelSnapping;
         }
 
-        private static void PaintBoard(out Tilemap floor, out Tilemap blocks)
+        private static void PaintBoard(out Tilemap floor, out Tilemap surface, out Tilemap blocks)
         {
             var board = new GameObject("Board").AddComponent<Grid>();
             floor = MakeLayer(board, "Floor", 0);
-            Tilemap surface = MakeLayer(board, "Snow and Ice", 1);
+            surface = MakeLayer(board, "Snow and Ice", 1);
             blocks = MakeLayer(board, "Snow Blocks", 2);
             Tile[] wood = { TileAsset("floor"), TileAsset("floor_alt"), TileAsset("floor_speck") };
             Tile snow = TileAsset("snow");
