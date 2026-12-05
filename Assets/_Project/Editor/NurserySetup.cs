@@ -95,6 +95,8 @@ namespace SnowGame.Editor
             }
             settings.ApplyModifiedPropertiesWithoutUndo();
             ConfigureWalkAnimation(player);
+            if (!player.TryGetComponent<IceSlideTrail>(out _))
+                player.AddComponent<IceSlideTrail>();
         }
 
         internal static void ConfigureWalkAnimation(GameObject player)

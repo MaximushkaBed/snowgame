@@ -317,6 +317,7 @@ GameObject:
   - component: {fileID: 85699813}
   - component: {fileID: 85699814}
   - component: {fileID: 85699815}
+  - component: {fileID: 85699816}
   m_Layer: 0
   m_Name: Nutcracker
   m_TagString: Untagged
@@ -607,6 +608,22 @@ MonoBehaviour:
   downStep: {fileID: -7228044859778573599, guid: 0e614019eed95384e8f1bf7b35ea3f37, type: 3}
   leftStep: {fileID: 5310311765451434802, guid: 2ce4658465cd6214e88dab7866a2eada, type: 3}
   rightStep: {fileID: 7907499633255187749, guid: c2f53dc7c8cdf234a8eb1514e4367b6e, type: 3}
+--- !u!114 &85699816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 85699807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c77d5b1a61e04d2fb4a7053c45c6f3c3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SnowGame.IceSlideTrail
+  lifetime: 0.12
+  widthInPixels: 3
+  footOffset: {x: 0, y: 0.125}
+  color: {r: 0.8156863, g: 0.96862745, b: 1, a: 0.8627451}
 --- !u!1 &134376870
 GameObject:
   m_ObjectHideFlags: 0
