@@ -15,7 +15,7 @@ namespace SnowGame
         [SerializeField] private TileBase alternateIceTile;
         [Header("Movement")]
         [SerializeField] private AudioClip slideSound;
-        [Tooltip("Seconds between walking steps while a direction is held.")]
+        [Tooltip("Seconds to walk one cell; a held direction keeps walking at this pace.")]
         [SerializeField, Min(0.01f)] private float secondsPerStep = 0.16f;
         [Tooltip("Time to slide across one cell, in seconds.")]
         [SerializeField, Min(0.01f)] private float secondsPerSlideCell = 0.14f;
@@ -34,6 +34,7 @@ namespace SnowGame
             ? (FacingDirection.x > 0 ? rightSprite : leftSprite)
             : (FacingDirection.y > 0 ? upSprite : downSprite);
         public bool IsSliding => slide.IsActive;
+        public bool IsWalking => walking;
         public Vector3Int SlideTargetCell => slide.TargetCell;
 
         private PlayerInput input;
@@ -42,6 +43,15 @@ namespace SnowGame
         private readonly GridMoveInput moveInput = new GridMoveInput();
         private readonly GridIceSlide slide = new GridIceSlide();
         private float nextStepTime;
+
+        // A walking step moves the sprite to the next cell over secondsPerStep instead of jumping.
+        private bool walking;
+        private Vector3 walkFrom;
+        private Vector3 walkTo;
+        private Vector3Int walkCell;
+        private Vector3Int walkDirection;
+        private float walkElapsed;
+        private Vector3Int queuedDirection;
 
         private void Awake()
         {
@@ -59,6 +69,11 @@ namespace SnowGame
         {
             input.onActionTriggered -= OnInput;
             moveInput.Reset();
+            if (walking)
+            {
+                transform.position = walkTo;
+                walking = false;
+            }
             if (IsSliding)
             {
                 transform.position = slide.LastReachedPosition;
@@ -68,7 +83,12 @@ namespace SnowGame
 
         private void OnInput(InputAction.CallbackContext context)
         {
-            if (moveInput.ReadPress(context) && !IsSliding && Time.timeScale > 0f)
+            if (!moveInput.ReadPress(context) || IsSliding || Time.timeScale <= 0f)
+                return;
+            // A tap during a step is remembered and played right after it.
+            if (walking)
+                queuedDirection = HeldDirection;
+            else
                 Step(HeldDirection);
         }
 
@@ -78,6 +98,13 @@ namespace SnowGame
             {
                 AdvanceSlide();
                 return;
+            }
+
+            if (walking)
+            {
+                AdvanceWalk();
+                if (walking || IsSliding)
+                    return;
             }
 
             if (HeldDirection != Vector3Int.zero && Time.time >= nextStepTime && Time.timeScale > 0f)
@@ -95,17 +122,41 @@ namespace SnowGame
                 return;
 
             // Keep the feet at their original offset inside the cell.
-            transform.position = PositionInNextCell(current, next);
-            EnteredCell?.Invoke(next);
-            if (!isActiveAndEnabled)
-                return;
-            if (!TryStartSlideCell(next, direction))
+            walkFrom = transform.position;
+            walkTo = PositionInNextCell(current, next);
+            walkCell = next;
+            walkDirection = direction;
+            walkElapsed = 0f;
+            walking = true;
+            Walked?.Invoke(direction);
+        }
+
+        private void AdvanceWalk()
+        {
+            walkElapsed += Time.deltaTime;
+            if (walkElapsed < secondsPerStep)
             {
-                Walked?.Invoke(direction);
+                transform.position = Vector3.Lerp(walkFrom, walkTo, walkElapsed / secondsPerStep);
                 return;
             }
-            if (slideSound)
-                audioSource.PlayOneShot(slideSound);
+
+            transform.position = walkTo;
+            walking = false;
+            nextStepTime = Mathf.Min(nextStepTime, Time.time); // a held key continues without a pause
+            EnteredCell?.Invoke(walkCell);
+            if (!isActiveAndEnabled)
+                return;
+            if (TryStartSlideCell(walkCell, walkDirection))
+            {
+                queuedDirection = Vector3Int.zero;
+                if (slideSound)
+                    audioSource.PlayOneShot(slideSound);
+                return;
+            }
+
+            if (queuedDirection != Vector3Int.zero && HeldDirection == Vector3Int.zero)
+                Step(queuedDirection);
+            queuedDirection = Vector3Int.zero;
         }
 
         private bool CanEnter(Vector3Int cell)
