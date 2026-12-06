@@ -12,11 +12,11 @@ namespace SnowGame
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Restore() => Language = PlayerPrefs.GetString("ui.language", "ru");
 
-        internal static void NextLanguage()
+        internal static void SetLanguage(string language)
         {
-            int next = (System.Array.IndexOf(Languages, Language) + 1) % Languages.Length;
-            Language = Languages[next];
-            PlayerPrefs.SetString("ui.language", Language);
+            if (Language == language || System.Array.IndexOf(Languages, language) < 0) return;
+            Language = language;
+            PlayerPrefs.SetString("ui.language", language);
             PlayerPrefs.Save();
         }
 
