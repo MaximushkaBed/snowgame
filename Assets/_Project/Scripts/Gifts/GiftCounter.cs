@@ -38,7 +38,7 @@ namespace SnowGame
             {
                 var state = pile.Status(i);
                 icons[i].enabled = state != GiftPile.Location.Stolen;
-                icons[i].color = state == GiftPile.Location.Carried ? new Color(1f, 1f, 1f, 0.45f) : Color.white;
+                icons[i].color = state == GiftPile.Location.Carried || state == GiftPile.Location.Dropped ? new Color(1f, 1f, 1f, 0.45f) : Color.white;
             }
         }
     }

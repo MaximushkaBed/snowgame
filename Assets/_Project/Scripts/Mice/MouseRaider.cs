@@ -49,6 +49,8 @@ namespace SnowGame
         private float stepProgress, timer;
         private Vector3 hitPosition;
         private float routeRetryAt;
+        private Vector3Int pickupCell;
+        private System.Func<Vector3Int, bool> isOpen;
 
         private Vector3 HolePosition => room.Center(entrance) + (Vector3)holeOffset;
 
@@ -67,6 +69,7 @@ namespace SnowGame
                 return;
             }
             room.Register(this);
+            if (isOpen == null) isOpen = room.IsOpen;
             HideInHole();
         }
 
@@ -173,7 +176,7 @@ namespace SnowGame
                 stepProgress = 0f;
                 transform.position = room.Feet(cell);
             }
-            var destination = State == Phase.Carrying ? entrance : gifts;
+            var destination = State == Phase.Carrying ? entrance : ApproachTarget();
             while (distance > 0f)
             {
                 if (cell == next)
@@ -189,6 +192,7 @@ namespace SnowGame
                         else
                         {
                             State = Phase.AtGifts;
+                            pickupCell = cell;
                             timer = pickupSeconds;
                         }
                         return;
@@ -215,12 +219,25 @@ namespace SnowGame
             }
         }
 
+        // A mouse goes for a gift lying on the floor when it is nearer than the tree or the tree is empty.
+        private Vector3Int ApproachTarget()
+        {
+            if (!pile.NearestDropped(cell, isOpen, out var drop)) return gifts;
+            if (!pile.HasGiftAtTree) return drop;
+            var toDrop = drop - cell;
+            var toTree = gifts - cell;
+            return Mathf.Abs(toDrop.x) + Mathf.Abs(toDrop.y) < Mathf.Abs(toTree.x) + Mathf.Abs(toTree.y) ? drop : gifts;
+        }
+
         private void PickUpGift()
         {
-            giftId = pile.TakeGift();
+            giftId = pile.TakeDroppedAt(pickupCell);
+            if (giftId < 0 && pickupCell == gifts) giftId = pile.TakeGift();
             if (giftId < 0)
             {
-                HideInHole();
+                // The Nutcracker took the floor gift first: look for another one, or go home from an empty tree.
+                if (pickupCell == gifts) HideInHole();
+                else State = Phase.Approaching;
                 return;
             }
             parcel.sprite = pile.Icon(giftId);
@@ -236,6 +253,16 @@ namespace SnowGame
             if (parcel) parcel.enabled = false;
         }
 
+        // A hit mouse lets go of the gift: it falls on the cell where the mouse was hit.
+        private void DropGift()
+        {
+            if (giftId < 0) return;
+            var at = OccupiedCell;
+            pile.DropAt(giftId, at, room.Center(at), parcel);
+            giftId = -1;
+            parcel.enabled = false;
+        }
+
         internal bool TryHit(Vector3Int target)
         {
             if ((State != Phase.Approaching && State != Phase.AtGifts && State != Phase.Carrying) || OccupiedCell != target)
@@ -246,7 +273,7 @@ namespace SnowGame
                 return true;
             }
             Hit?.Invoke(giftId >= 0);
-            ReleaseGift(false);
+            DropGift();
             State = Phase.KnockedBack;
             hitPosition = transform.position;
             timer = 0f;
@@ -255,11 +282,11 @@ namespace SnowGame
             return true;
         }
 
-        // The King drops the gift (it goes back under the tree) and stands still for a moment on his cell.
+        // The King drops the gift on his cell and stands still there for a moment.
         private void StunKing()
         {
             KingHit?.Invoke(giftId >= 0);
-            ReleaseGift(false);
+            DropGift();
             cell = next = OccupiedCell;
             stepProgress = 0f;
             transform.position = room.Feet(cell);

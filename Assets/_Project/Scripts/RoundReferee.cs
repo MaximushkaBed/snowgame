@@ -289,6 +289,7 @@ namespace SnowGame
                 y = Line(x, y, w, "• " + Localization.Get("hint_move", "Стрелки или WASD — ходить по клеткам"), hintStyle, 22);
                 y = Line(x, y, w, "• " + Localization.Get("hint_collect", "Пройди по снегу, чтобы собрать его"), hintStyle, 22);
                 y = Line(x, y, w, "• " + Localization.Get("hint_throw", "Пробел — бросить снежок в мышь"), hintStyle, 22);
+                y = Line(x, y, w, "• " + Localization.Get("hint_drop", "Сбитая мышь роняет подарок — наступи на него, чтобы вернуть под ёлку"), hintStyle, 22);
                 y = Line(x, y, w, "• " + Localization.Get("hint_ice", "Лёд скользкий: всё скользит до препятствия"), hintStyle, 22);
                 Line(x, y, w, "• " + Localization.Get("hint_pause", "Esc — пауза"), hintStyle, 22);
             }

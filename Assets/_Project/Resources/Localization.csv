@@ -17,6 +17,7 @@ room_4;Под ёлкой;Under the tree;Шырша астында
 hint_collect;Пройди по снегу, чтобы собрать его;Walk over snow to collect it;Қар жинау үшін қардың үстімен жүр
 hint_terricon;У террикона зажми E — много снега;Hold E at the snow pile for lots of snow;Үйінді қасында E-ні басып тұр — қар көп
 hint_throw;Пробел — бросить снежок в мышь;Space — throw a snowball at a mouse;Бос орын — тышқанға қар лақтыр
+hint_drop;Сбитая мышь роняет подарок — наступи на него, чтобы вернуть под ёлку;A hit mouse drops its gift - step on it to put it back under the tree;Соққы алған тышқан сыйлықты түсіреді - шыршаға қайтару үшін оны бас
 hint_block;Q — поставить снежный блок, мыши его обходят;Q — place a snow block, mice walk around it;Q — қар блогын қой, тышқандар оны айналып өтеді
 hint_roll;Shift — скатить ком, он сбивает всех мышей в ряду;Shift — roll a big snowball, it knocks down every mouse in the row;Shift — үлкен қар шарын домалат, ол қатардағы барлық тышқанды құлатады
 hint_ice;Лёд скользкий: всё скользит до препятствия;Ice is slippery: everything slides until it hits something;Мұз тайғақ: бәрі кедергіге дейін сырғанайды
