@@ -6,8 +6,14 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/EntranceHall.unity
+    guid: 665b69c1d8b45b8385e8d136f5400dc9
+  - enabled: 1
     path: Assets/Scenes/Nursery.unity
     guid: 4a03d3372a701e24d8cb925770154494
+  - enabled: 1
+    path: Assets/Scenes/UnderTheTree.unity
+    guid: e34e8b851cd2553abcd94df048fda5ac
   - enabled: 0
     path: Assets/Scenes/SampleScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02

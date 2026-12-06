@@ -69,10 +69,6 @@ namespace SnowGame
             if (keyboard.escapeKey.wasPressedThisFrame) page = Page.Title;
             if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame) Select(selected - 1);
             if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame) Select(selected + 1);
-            // In the snake the round straight above or below round i is round 9 - i.
-            if (keyboard.upArrowKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame
-                || keyboard.wKey.wasPressedThisFrame || keyboard.sKey.wasPressedThisFrame)
-                Select(RoundProgress.Count - 1 - selected);
             if (confirm) StartRound(selected);
         }
 
@@ -90,7 +86,6 @@ namespace SnowGame
             instance = null;
             Destroy(gameObject);
             // The room is loaded fresh so the round starts from zero with the chosen round's rules.
-            // Every round uses the current room for now; when rooms get their own scenes, load them here.
             RoundSession.ReloadRoom();
         }
 
@@ -124,16 +119,12 @@ namespace SnowGame
             GUI.Label(new Rect(0, ReferenceHeight - 60, width, 30), "Enter — играть   ·   WASD — ходить   ·   Esc — пауза", hintStyle);
         }
 
-        // Ten rounds as a snake: 1–5 left to right on top, 6–10 right to left below.
-        private const int PerRow = 5;
-        private const float Node = 96f, NodeHeight = 112f, Gap = 24f, RowTop = 150f, RowStep = 160f;
+        private const float Node = 120f, NodeHeight = 112f, Gap = 32f;
 
         private static Rect RoundBox(int round, float width)
         {
-            int row = round / PerRow;
-            int column = row % 2 == 0 ? round % PerRow : PerRow - 1 - round % PerRow;
-            float left = (width - (PerRow * Node + (PerRow - 1) * Gap)) / 2;
-            return new Rect(left + column * (Node + Gap), RowTop + row * RowStep, Node, NodeHeight);
+            float left = (width - RoundProgress.Count * Node - (RoundProgress.Count - 1) * Gap) / 2;
+            return new Rect(left + round * (Node + Gap), 218f, Node, NodeHeight);
         }
 
         private void DrawMap(float width)
@@ -153,7 +144,7 @@ namespace SnowGame
                 StartRound(selected);
             if (Sfx.Button(new Rect(bx + 220, 446, 200, 40), Localization.Get("btn_back", "Назад"), buttonStyle))
                 page = Page.Title;
-            GUI.Label(new Rect(0, 496, width, 30), "← → ↑ ↓ — выбрать раунд   ·   Enter — начать   ·   Esc — назад", hintStyle);
+            GUI.Label(new Rect(0, 496, width, 30), "← → — выбрать раунд   ·   Enter — начать   ·   Esc — назад", hintStyle);
         }
 
         // Total score over all played rounds: Nutcracker on the left, Mouse King on the right.
