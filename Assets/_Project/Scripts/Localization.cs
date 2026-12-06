@@ -6,7 +6,20 @@ namespace SnowGame
     // Texts from Resources/Localization.csv (columns: key;ru;en;kk).
     public static class Localization
     {
-        public static string Language = "ru";
+        // ru, en or kk. Chosen on the start screen and remembered between launches.
+        public static string Language
+        {
+            get => language ??= PlayerPrefs.GetString(LanguageKey, "ru");
+            set
+            {
+                language = value;
+                PlayerPrefs.SetString(LanguageKey, value);
+                PlayerPrefs.Save();
+            }
+        }
+
+        private const string LanguageKey = "settings.language";
+        private static string language;
 
         private static Dictionary<string, string> texts;
         private static string loaded;

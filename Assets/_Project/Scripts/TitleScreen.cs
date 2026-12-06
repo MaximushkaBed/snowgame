@@ -18,8 +18,8 @@ namespace SnowGame
 
         private Page page;
         private int selected;
-        private Texture2D picture, shade, panel, panelLocked, frame, star, nutcracker, king, gift, pathOn, pathOff;
-        private GUIStyle titleStyle, hintStyle, buttonStyle, nameStyle, smallStyle, wonStyle, scoreStyle;
+        private Texture2D picture, dim, gold, strip, shade, panel, panelLocked, frame, star, nutcracker, king, gift, pathOn, pathOff;
+        private GUIStyle titleStyle, hintStyle, quitStyle, buttonStyle, nameStyle, smallStyle, wonStyle, scoreStyle;
 
         public static bool IsOpen => instance;
 
@@ -39,7 +39,10 @@ namespace SnowGame
 
         private void Awake()
         {
-            picture = Load("title_screen");
+            picture = Resources.Load<Texture2D>("UI/title_screen"); // a painting: smooth, not pixel
+            dim = Solid(new Color(0.06f, 0.07f, 0.16f, 0.6f));
+            gold = Solid(new Color(0.96f, 0.78f, 0.3f));
+            strip = Solid(new Color(0.03f, 0.04f, 0.1f, 0.65f));
             star = Load("map_star");
             nutcracker = Load("map_nutcracker");
             king = Load("map_king");
@@ -110,18 +113,107 @@ namespace SnowGame
             else DrawMap(width);
         }
 
+        // Buttons drawn in the title picture, in its own pixels (the picture is 1672×941).
+        private static readonly Rect PlayArea = new Rect(600, 682, 475, 146);
+        private static readonly string[] Languages = { "kk", "ru", "en" };
+        private static readonly string[] LanguageLabels = { "ҚАЗ", "РУС", "ENG" };
+        private static readonly Rect[] LanguageAreas =
+        {
+            new Rect(1336, 33, 92, 57), new Rect(1440, 33, 92, 57), new Rect(1543, 33, 93, 57)
+        };
+        private const int DrawnLanguage = 1; // РУС is lit in the picture itself
+
+        // The title, PLAY and the language buttons are part of the picture; clicks land on them.
         private void DrawTitle(float width)
         {
-            GUI.DrawTexture(new Rect(0, ReferenceHeight - 200, width, 200), shade);
-            GUI.Label(new Rect(0, ReferenceHeight - 190, width, 50),
-                Localization.Get("game_title", "Щелкунчик: Снежная оборона"), titleStyle);
+            if (!picture)
+            {
+                // Without the picture the screen still works with plain buttons.
+                GUI.Label(new Rect(0, 150, width, 50), Localization.Get("game_title", "Щелкунчик: Снежная оборона"), titleStyle);
+                if (Sfx.Button(new Rect((width - 200) / 2, 300, 200, 44), Localization.Get("menu_play", "Играть"), buttonStyle))
+                    page = Page.Map;
+            }
+            else
+            {
+                var playRect = PictureToScreen(PlayArea, width);
+                if (PictureButton(PlayArea, playRect))
+                {
+                    Sfx.Play("ui_start");
+                    page = Page.Map;
+                }
+                DrawLanguages(width);
+            }
 
-            float x = (width - 420) / 2;
-            if (Sfx.Button(new Rect(x, ReferenceHeight - 120, 200, 44), Localization.Get("menu_play", "Играть"), buttonStyle))
-                page = Page.Map;
-            if (Sfx.Button(new Rect(x + 220, ReferenceHeight - 120, 200, 44), Localization.Get("btn_quit", "Выйти из игры"), buttonStyle))
+            GUI.DrawTexture(new Rect(0, ReferenceHeight - 32, width, 32), strip);
+            if (Sfx.Button(new Rect(8, ReferenceHeight - 29, 140, 26), Localization.Get("btn_quit", "Выйти из игры"), quitStyle))
                 PauseMenu.QuitGame();
-            GUI.Label(new Rect(0, ReferenceHeight - 60, width, 30), "Enter — играть   ·   WASD — ходить   ·   Esc — пауза", hintStyle);
+            GUI.Label(new Rect(0, ReferenceHeight - 32, width, 32),
+                Localization.Get("hint_title_keys", "Enter — играть   ·   WASD — ходить   ·   Esc — пауза"), hintStyle);
+        }
+
+        private void DrawLanguages(float width)
+        {
+            // In a narrow window the corner of the picture is cut off: then plain buttons stand in its place.
+            bool drawnVisible = PictureToScreen(LanguageAreas[2], width).xMax <= width;
+            if (!drawnVisible)
+            {
+                // Cover what is left of the drawn buttons so the two sets do not overlap.
+                var first = PictureToScreen(LanguageAreas[0], width);
+                float coverLeft = Mathf.Min(first.x - 6, width - 3 * 58 - 14);
+                GUI.DrawTexture(new Rect(coverLeft, 0, width - coverLeft, first.yMax + 8), panel);
+            }
+            for (int i = 0; i < Languages.Length; i++)
+            {
+                bool chosen = Localization.Language == Languages[i];
+                Rect rect = drawnVisible ? PictureToScreen(LanguageAreas[i], width)
+                    : new Rect(width - 3 * 58 - 8 + i * 58, 8, 52, 30);
+                bool clicked;
+                if (drawnVisible)
+                {
+                    // The picture lights РУС; when another language is chosen, it is dimmed and the chosen one framed.
+                    if (i == DrawnLanguage && !chosen) GUI.DrawTexture(rect, dim);
+                    clicked = PictureButton(LanguageAreas[i], rect);
+                }
+                else
+                {
+                    clicked = GUI.Button(rect, LanguageLabels[i], chosen ? buttonStyle : quitStyle);
+                }
+                if (chosen) Outline(rect, gold, 2);
+                if (clicked && !chosen)
+                {
+                    Sfx.Play("ui_click", 0.7f);
+                    Localization.Language = Languages[i];
+                }
+            }
+        }
+
+        // Where a spot of the picture lands on screen; the picture covers the window and is cut evenly at the edges.
+        private Rect PictureToScreen(Rect area, float width)
+        {
+            float scale = Mathf.Max(width / picture.width, ReferenceHeight / picture.height);
+            float left = (width - picture.width * scale) / 2, top = (ReferenceHeight - picture.height * scale) / 2;
+            return new Rect(left + area.x * scale, top + area.y * scale, area.width * scale, area.height * scale);
+        }
+
+        // An invisible button over a part of the picture: under the mouse that part grows a little.
+        private bool PictureButton(Rect area, Rect rect)
+        {
+            if (rect.Contains(Event.current.mousePosition))
+            {
+                var grown = new Rect(rect.x - rect.width * 0.03f, rect.y - rect.height * 0.03f, rect.width * 1.06f, rect.height * 1.06f);
+                var uv = new Rect(area.x / picture.width, 1f - area.yMax / picture.height,
+                    area.width / picture.width, area.height / picture.height);
+                GUI.DrawTextureWithTexCoords(grown, picture, uv);
+            }
+            return GUI.Button(rect, GUIContent.none, GUIStyle.none);
+        }
+
+        private static void Outline(Rect r, Texture2D color, float t)
+        {
+            GUI.DrawTexture(new Rect(r.x - t, r.y - t, r.width + 2 * t, t), color);
+            GUI.DrawTexture(new Rect(r.x - t, r.yMax, r.width + 2 * t, t), color);
+            GUI.DrawTexture(new Rect(r.x - t, r.y, t, r.height), color);
+            GUI.DrawTexture(new Rect(r.xMax, r.y, t, r.height), color);
         }
 
         // Ten rounds as a snake: 1–5 left to right on top, 6–10 right to left below.
@@ -153,7 +245,7 @@ namespace SnowGame
                 StartRound(selected);
             if (Sfx.Button(new Rect(bx + 220, 446, 200, 40), Localization.Get("btn_back", "Назад"), buttonStyle))
                 page = Page.Title;
-            GUI.Label(new Rect(0, 496, width, 30), "← → ↑ ↓ — выбрать раунд   ·   Enter — начать   ·   Esc — назад", hintStyle);
+            GUI.Label(new Rect(0, 496, width, 30), Localization.Get("hint_map_keys", "← → ↑ ↓ — выбрать раунд   ·   Enter — начать   ·   Esc — назад"), hintStyle);
         }
 
         // Total score over all played rounds: Nutcracker on the left, Mouse King on the right.
@@ -271,6 +363,9 @@ namespace SnowGame
             wonStyle.normal.textColor = new Color(0.94f, 0.75f, 0.24f);
             scoreStyle = new GUIStyle(titleStyle) { fontSize = 36 };
             buttonStyle = PauseMenu.RedButton();
+            quitStyle = new GUIStyle(buttonStyle) { fontSize = 12 };
+            quitStyle.normal.background = Solid(new Color(0.1f, 0.12f, 0.24f, 0.9f));
+            quitStyle.hover.background = Solid(new Color(0.2f, 0.23f, 0.4f, 0.95f));
         }
 
         private static Texture2D Load(string name)
