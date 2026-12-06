@@ -53,6 +53,21 @@ namespace SnowGame
         internal RoomGift DroppedAt(Vector3Int cell) =>
             Array.Find(stock, gift => gift.State.Location == GiftLocation.Dropped && gift.State.Cell == cell);
 
+        internal RoomGift ClosestDrop(Vector3Int cell)
+        {
+            RoomGift nearest = null;
+            int bestDistance = int.MaxValue;
+            foreach (var gift in stock)
+            {
+                if (gift.State.Location != GiftLocation.Dropped) continue;
+                int distance = (gift.State.Cell - cell).sqrMagnitude;
+                if (distance >= bestDistance) continue;
+                nearest = gift;
+                bestDistance = distance;
+            }
+            return nearest;
+        }
+
         internal bool TryLift(RoomGift gift, Transform who, Vector3Int cell, bool player, Vector3? carryOffset = null)
         {
             if (!gift || !gift.Lift(who, cell, player, carryOffset)) return false;

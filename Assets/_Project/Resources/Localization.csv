@@ -103,3 +103,5 @@ hint_rescue;Сбитая мышь роняет подарок. Подбери е
 ammo_name;Снежки;Snowballs;Қар кесектері
 return_here;Вернуть сюда;Return gift here;Сыйлықты әкел
 ammo_low;Мало снежков;Need more;Қар жетпейді
+gift_pick_up;Подобрать;Pick up;Көтеріп ал
+gift_returned;Подарок спасён;Gift saved;Сыйлық құтқарылды
