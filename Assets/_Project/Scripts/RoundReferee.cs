@@ -330,9 +330,9 @@ namespace SnowGame
             string summary = complete
                 ? string.Format(Localization.Get("final_gifts", "За три комнаты спасено подарков: {0} из {1}"), saved, total)
                 : string.Format(Localization.Get("final_room_gifts", "В финале спасено подарков: {0} из {1}"), result.SavedGifts, result.TotalGifts);
-            Shadowed(new Rect(x, 320, textWidth, 54), title, finalTitleStyle);
-            Shadowed(new Rect(x, 376, textWidth, 58), story, storyStyle);
-            Shadowed(new Rect(x, 435, textWidth, 24), summary, footStyle);
+            GUI.Label(new Rect(x, 320, textWidth, 54), title, finalTitleStyle);
+            GUI.Label(new Rect(x, 376, textWidth, 58), story, storyStyle);
+            GUI.Label(new Rect(x, 435, textWidth, 24), summary, footStyle);
             GUI.color = old;
             if (shown < 1f) return;
 
@@ -347,15 +347,6 @@ namespace SnowGame
                 Play(round);
             if (Sfx.Button(new Rect(width * 0.5f + 6, y, buttonWidth, 42), Localization.Get("btn_menu", "В меню"), buttonStyle))
                 OpenTitle();
-        }
-
-        private static void Shadowed(Rect rect, string text, GUIStyle style)
-        {
-            var color = style.normal.textColor;
-            style.normal.textColor = new Color(0f, 0f, 0f, 0.8f * GUI.color.a);
-            GUI.Label(new Rect(rect.x + 2, rect.y + 2, rect.width, rect.height), text, style);
-            style.normal.textColor = color;
-            GUI.Label(rect, text, style);
         }
 
         private void NewGame()
