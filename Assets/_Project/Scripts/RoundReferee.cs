@@ -265,9 +265,11 @@ namespace SnowGame
             GUI.Label(new Rect(box.x, box.yMax - 20, box.width, 18), Localization.Get("hint_enter", "Enter — начать"), footStyle);
         }
 
-        private static float Line(float x, float y, float width, string text, GUIStyle style, float height)
+        private static float Line(float x, float y, float width, string text, GUIStyle style, float minHeight)
         {
-            GUI.Label(new Rect(x, y, width, height), text, style);
+            var content = new GUIContent(text);
+            float height = Mathf.Max(minHeight, Mathf.Ceil(style.CalcHeight(content, width)));
+            GUI.Label(new Rect(x, y, width, height), content, style);
             return y + height;
         }
 
