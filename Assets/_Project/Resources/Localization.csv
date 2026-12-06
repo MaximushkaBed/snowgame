@@ -108,3 +108,10 @@ protect_gifts;Сохрани хотя бы один подарок до звон
 choose_room;Выбери комнату;Choose a room;Бөлмені таңда
 gifts_left;Подарки {0} из {1};Gifts {0} of {1};Сыйлықтар {0}/{1}
 hint_snowfall;Когда снежинки осядут, пройди по свежему снегу и подбери снежки.;Walk over fresh snow after the flakes settle to collect snowballs.;Қар жауып болғанда жаңа қарды басып, қар кесектерін жина.
+final_win_title;Победа!;Victory!;Жеңіс!
+final_win_text;Мышиный король бежал, подарки спасены. Вера Мари разрушила злые чары — ты снова прекрасный принц!;The Mouse King has fled and the gifts are safe. Marie's faith broke the evil spell — you are a handsome prince again!;Тышқан патша қашып кетті, сыйлықтар аман. Маридің сенімі зұлым сиқырды бұзды — сен қайтадан сұлу ханзадасың!
+final_lose_title;Мышиный король победил;The Mouse King wins;Тышқан патша жеңді
+final_lose_text;Подарки унесены в норы, а злые чары остались — ты так и остался деревянным Щелкунчиком. Но Мари всё ещё верит в тебя!;The gifts are gone into the mouse holes and the spell still holds — you remain a wooden Nutcracker. But Marie still believes in you!;Сыйлықтар інге кетті, сиқыр бұзылмады — сен ағаш Шелкунчик болып қалдың. Бірақ Мари саған әлі сенеді!
+btn_new_game;Новая игра;New game;Жаңа ойын
+final_gifts;За три комнаты спасено подарков: {0} из {1};Gifts saved across three rooms: {0} of {1};Үш бөлмеде сақталған сыйлықтар: {0} / {1}
+final_room_gifts;В финале спасено подарков: {0} из {1};Gifts saved in the final: {0} of {1};Финалда сақталған сыйлықтар: {0} / {1}

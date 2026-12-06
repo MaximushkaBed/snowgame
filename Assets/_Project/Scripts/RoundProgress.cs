@@ -10,6 +10,8 @@ namespace SnowGame
         private const string StarsKey = "rounds.stars.";
         private const string PlayerKey = "rounds.player.";
         private const string KingKey = "rounds.king.";
+        private const string SavedGiftsKey = "rounds.savedGifts.";
+        private const string TotalGiftsKey = "rounds.totalGifts.";
         private const string PlayedKey = "rounds.played.";
 
         // Round chosen on the map, 0-based. Round logic reads it to pick waves.
@@ -27,9 +29,26 @@ namespace SnowGame
         public static int Stars(int round) => PlayerPrefs.GetInt(StarsKey + Slot(round), 0);
         public static bool Won(int round) => WasPlayed(round) && Stars(round) > 0;
 
-        public static void Finish(int round, int stars)
+        internal static bool TryCampaignGifts(out int saved, out int total)
         {
-            PlayerPrefs.SetInt(PlayedKey + Slot(round), 1);
+            saved = total = 0;
+            for (int i = 0; i < Count; i++)
+            {
+                int slot = Slot(i);
+                if (!PlayerPrefs.HasKey(TotalGiftsKey + slot)) return false;
+                saved += PlayerPrefs.GetInt(SavedGiftsKey + slot);
+                total += PlayerPrefs.GetInt(TotalGiftsKey + slot);
+            }
+            return true;
+        }
+
+        public static void Finish(int round, RoundResult result)
+        {
+            int slot = Slot(round);
+            int stars = result.Stars;
+            PlayerPrefs.SetInt(SavedGiftsKey + slot, result.SavedGifts);
+            PlayerPrefs.SetInt(TotalGiftsKey + slot, result.TotalGifts);
+            PlayerPrefs.SetInt(PlayedKey + slot, 1);
             if (stars > Stars(round))
                 PlayerPrefs.SetInt(StarsKey + Slot(round), Mathf.Clamp(stars, 0, 3));
             if (stars > 0 && round + 1 == Opened)
@@ -46,6 +65,8 @@ namespace SnowGame
                 PlayerPrefs.DeleteKey(PlayerKey + i);
                 PlayerPrefs.DeleteKey(KingKey + i);
                 PlayerPrefs.DeleteKey(PlayedKey + i);
+                PlayerPrefs.DeleteKey(SavedGiftsKey + i);
+                PlayerPrefs.DeleteKey(TotalGiftsKey + i);
             }
             PlayerPrefs.Save();
         }
