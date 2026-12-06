@@ -12,18 +12,27 @@ on:
         description: SHA-256 of the complete new Windows ZIP
         required: true
 
+      part_count:
+        description: Number of numbered files to wait for (optional)
+        required: false
+      publish:
+        description: Publish as the latest release after checksum verification
+        type: boolean
+        default: false
+
 permissions:
   contents: write
 
 jobs:
   prepare:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 24
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       BASE: ${{ inputs.base_tag }}
       TARGET: ${{ inputs.target_tag }}
+      PART_COUNT: ${{ inputs.part_count }}
       EXPECTED: ${{ inputs.sha256 }}
     steps:
       - name: Reconstruct and verify the Windows ZIP
@@ -33,6 +42,12 @@ jobs:
           [[ "$TARGET" =~ ^hackathon-[a-f0-9]{7,40}$ ]]
           [[ "$EXPECTED" =~ ^[a-f0-9]{64}$ ]]
           [[ "$(gh release view "$TARGET" --json isDraft --jq .isDraft)" == true ]]
+          if [[ -n "$PART_COUNT" ]]; then
+            [[ "$PART_COUNT" =~ ^[1-9][0-9]{0,2}$ ]]
+            until [[ "$(gh release view "$TARGET" --json assets --jq '[.assets[] | select(.name | test("^winpart-[0-9]{3}$")) | select(.state == "uploaded")] | length')" == "$PART_COUNT" ]]; do
+              sleep 6
+            done
+          fi
           if [[ -n "$BASE" ]]; then
             [[ "$BASE" =~ ^hackathon-[a-f0-9]{7,40}$ ]]
             mkdir base
@@ -46,3 +61,15 @@ jobs:
           echo "$EXPECTED  SnowGame-Windows-x64.zip" | sha256sum -c -
           unzip -tq SnowGame-Windows-x64.zip
           gh release upload "$TARGET" SnowGame-Windows-x64.zip
+      - name: Publish the verified build
+        if: inputs.publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_id=$(gh release view "$TARGET" --json databaseId --jq .databaseId)
+          release=$(gh api "repos/$GH_REPO/releases/$release_id")
+          jq -e --arg sha "sha256:$EXPECTED" '.draft and any(.assets[]; .name == "SnowGame-Windows-x64.zip" and .state == "uploaded" and .digest == $sha)' <<< "$release"
+          for id in $(jq -r '.assets[] | select(.name | test("^(winpart-[0-9]{3}|update\\.zst)$")) | .id' <<< "$release"); do
+            gh api -X DELETE "repos/$GH_REPO/releases/assets/$id"
+          done
+          gh release edit "$TARGET" --draft=false --latest
