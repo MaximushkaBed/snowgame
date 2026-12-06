@@ -12,6 +12,7 @@ namespace SnowGame
         public int Count => stock.Length;
         public int Delivered { get; private set; }
         public event Action Changed;
+        internal event Action<RoomGift> Dropped;
         public Sprite Icon(int id) => stock[id].Icon;
         public GiftLocation Status(int id) => stock[id].State.Location;
         internal Vector3Int ReturnCell => returnCell;
@@ -25,6 +26,7 @@ namespace SnowGame
         {
             RoomGift best = null;
             float bestScore = float.MaxValue;
+            bool bestChased = false;
             foreach (var gift in stock)
             {
                 if (!gift.State.OnFloor) continue;
@@ -33,10 +35,13 @@ namespace SnowGame
                 // At an entrance, prefer a raid the defender has time to intercept.
                 float score = distance + UnityEngine.Random.Range(0f, 5f);
                 if (emerging && distance < 3f) score += 32f;
-                if (score >= bestScore || !room.IsOpen(target)) continue;
+                bool chased = room.IsBeingChased(gift);
+                if (best && (chased != bestChased ? chased : score >= bestScore)) continue;
+                if (!room.IsOpen(target)) continue;
                 if (start != target && room.Routes.NextStep(start, Vector3Int.zero, target, route, true) == Vector3Int.zero) continue;
                 best = gift;
                 bestScore = score;
+                bestChased = chased;
             }
             return best;
         }
@@ -48,16 +53,18 @@ namespace SnowGame
         internal RoomGift DroppedAt(Vector3Int cell) =>
             Array.Find(stock, gift => gift.State.Location == GiftLocation.Dropped && gift.State.Cell == cell);
 
-        internal bool TryLift(RoomGift gift, Transform who, Vector3Int cell, bool player)
+        internal bool TryLift(RoomGift gift, Transform who, Vector3Int cell, bool player, Vector3? carryOffset = null)
         {
-            if (!gift || !gift.Lift(who, cell, player)) return false;
+            if (!gift || !gift.Lift(who, cell, player, carryOffset)) return false;
             Changed?.Invoke();
             return true;
         }
 
         internal void Drop(RoomGift gift, Transform who, Vector3Int cell)
         {
-            if (gift && gift.State.TryDrop(who, cell)) Placed(gift);
+            if (!gift || !gift.State.TryDrop(who, cell)) return;
+            Placed(gift);
+            Dropped?.Invoke(gift);
         }
 
         internal void Deliver(RoomGift gift, Transform who, Vector3Int exit)

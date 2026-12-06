@@ -14,6 +14,8 @@ namespace SnowGame
         private RoomGift target;
         private RoomGift carried;
         private RoomGift extraGift;
+        internal bool Pursues(RoomGift gift) => target == gift &&
+            (State == Phase.Emerging || State == Phase.Approaching || State == Phase.AtGifts);
         private Role role;
         private bool furious;
         internal bool Reserves(Vector3Int at) => pile.ReturnCell == at || pile.HasGiftAt(at) ||
@@ -193,6 +195,11 @@ namespace SnowGame
             {
                 if (cell == next)
                 {
+                    if (State == Phase.Approaching)
+                    {
+                        var dropped = pile.DroppedAt(cell);
+                        if (dropped) target = dropped;
+                    }
                     if (State == Phase.Approaching && (!target || !target.State.OnFloor))
                     {
                         approachVia = null;
@@ -232,6 +239,16 @@ namespace SnowGame
                         direction = room.Routes.NextStep(cell, heading, destination, route, approaching);
                     if (direction == Vector3Int.zero)
                     {
+                        if (approaching) target = pile.ChooseTarget(cell, route);
+                        else
+                        {
+                            var escape = room.FindEscape(cell, heading, burrow, route);
+                            if (escape)
+                            {
+                                burrow = escape;
+                                entrance = escape.Entrance(room);
+                            }
+                        }
                         routeRetryAt = Time.time + 0.25f;
                         return;
                     }
@@ -253,21 +270,16 @@ namespace SnowGame
 
         private void PickUpGift()
         {
-            if (pile.TryLift(target, transform, cell, false))
+            bool king = role == Role.King;
+            Vector3? offset = king ? new Vector3(-0.24f, 1.65f, 0f) : (Vector3?)null;
+            if (pile.TryLift(target, transform, cell, false, offset))
             {
                 carried = target;
-                if (role == Role.King)
+                if (king && furious)
                 {
-                    carried.transform.localPosition = Vector3.up * 1.65f;
-                    if (furious)
-                    {
-                        var nearby = pile.OtherGiftAt(cell);
-                        if (pile.TryLift(nearby, transform, cell, false))
-                        {
-                            extraGift = nearby;
-                            extraGift.transform.localPosition = new Vector3(0.45f, 1.35f, 0f);
-                        }
-                    }
+                    var nearby = pile.OtherGiftAt(cell);
+                    if (pile.TryLift(nearby, transform, cell, false, new Vector3(0.50f, 1.30f, 0f)))
+                        extraGift = nearby;
                 }
                 State = Phase.Carrying;
             }

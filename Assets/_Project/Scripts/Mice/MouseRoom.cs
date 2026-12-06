@@ -49,6 +49,19 @@ namespace SnowGame
         }
         internal MousePathfinder Routes { get; private set; }
 
+        internal MouseBurrow FindEscape(Vector3Int cell, Vector3Int heading, MouseBurrow blocked, int route)
+        {
+            for (int i = 0; i < burrows.Length; i++)
+            {
+                var hole = burrows[(route + i) % burrows.Length];
+                if (!hole || hole == blocked || !hole.isActiveAndEnabled) continue;
+                var exit = hole.Entrance(this);
+                if (IsOpen(exit) && (cell == exit || Routes.NextStep(cell, heading, exit, route) != Vector3Int.zero))
+                    return hole;
+            }
+            return null;
+        }
+
         private void Awake()
         {
             floor = GetComponent<Tilemap>();
@@ -117,6 +130,13 @@ namespace SnowGame
 
         internal void Register(MouseRaider mouse) => mice.Add(mouse);
         internal void Unregister(MouseRaider mouse) => mice.Remove(mouse);
+
+        internal bool IsBeingChased(RoomGift gift)
+        {
+            foreach (var mouse in mice)
+                if (mouse.Pursues(gift)) return true;
+            return false;
+        }
 
         internal int HitCell(Vector3Int cell, bool rolling)
         {

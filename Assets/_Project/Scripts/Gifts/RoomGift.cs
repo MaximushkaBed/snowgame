@@ -13,6 +13,7 @@ namespace SnowGame
         private int floorOrder;
         private Vector3 dropPosition;
         private Vector3 floorScale;
+        private Vector3 carryOffset;
 
         internal void Initialize(MouseRoom room)
         {
@@ -25,15 +26,16 @@ namespace SnowGame
         private void LateUpdate()
         {
             if (State?.Carrier is Transform holder && holder)
-                transform.position = holder.TransformPoint(Vector3.up * 1.05f);
+                transform.position = holder.TransformPoint(carryOffset);
             else if (State?.Location == GiftLocation.Dropped)
                 transform.position = dropPosition + Vector3.up * (0.08f * Mathf.Abs(Mathf.Sin(Time.time * 4f)));
         }
 
-        internal bool Lift(Transform who, Vector3Int cell, bool player)
+        internal bool Lift(Transform who, Vector3Int cell, bool player, Vector3? offset)
         {
             if (!State.TryLift(who, cell, player)) return false;
-            transform.position = who.TransformPoint(Vector3.up * 1.05f);
+            carryOffset = offset ?? Vector3.up * 1.05f;
+            transform.position = who.TransformPoint(carryOffset);
             transform.localScale = floorScale * 0.72f;
             box.sortingOrder = who.GetComponent<SpriteRenderer>().sortingOrder + 1;
             return true;

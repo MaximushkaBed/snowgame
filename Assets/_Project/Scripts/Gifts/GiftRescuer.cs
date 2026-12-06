@@ -33,12 +33,23 @@ namespace SnowGame
 
 
         private void Awake() => movement = GetComponent<GridMovement>();
-        private void OnEnable() => movement.EnteredCell += Visit;
+        private void OnEnable()
+        {
+            movement.EnteredCell += Visit;
+            pile.Dropped += CatchAtFeet;
+        }
         private void OnDisable()
         {
             movement.EnteredCell -= Visit;
+            pile.Dropped -= CatchAtFeet;
             if (pile && carried && room) pile.Drop(carried, transform, room.CellAt(transform.position));
             carried = null;
+        }
+
+        private void CatchAtFeet(RoomGift gift)
+        {
+            if (!carried && RoundSession.Flow.RunsGameplay && room.CellAt(transform.position) == gift.State.Cell)
+                Collect(gift, gift.State.Cell);
         }
 
         private void Visit(Vector3Int cell)
@@ -50,8 +61,14 @@ namespace SnowGame
                 carried = null;
                 return;
             }
-            var gift = pile.DroppedAt(cell);
-            if (pile.TryLift(gift, transform, cell, true)) carried = gift;
+            Collect(pile.DroppedAt(cell), cell);
+        }
+
+        private void Collect(RoomGift gift, Vector3Int cell)
+        {
+            if (!pile.TryLift(gift, transform, cell, true)) return;
+            if (cell == pile.ReturnCell) pile.Rescue(gift, transform);
+            else carried = gift;
         }
     }
 }
