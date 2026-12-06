@@ -12,8 +12,8 @@ namespace SnowGame
         [Header("Mouse movement")]
         [Tooltip("Multiplies the mouse's base walking speed in round one.")]
         [SerializeField, Min(0.05f)] private float initialMouseMultiplier = 1f;
-        [Tooltip("Added to the multiplier each round. At 0.1, the tenth round adds 0.9.")]
-        [SerializeField, Min(0f)] private float mouseGainPerRound = 0.1f;
+        [Tooltip("Added to the multiplier each round. At 0.25, the third round adds 0.5.")]
+        [SerializeField, Min(0f)] private float mouseGainPerRound = 0.25f;
 
         internal RoundPacing ForRound(int roundIndex) =>
             new RoundPacing(roundIndex, durationSeconds, warningSeconds, initialMouseMultiplier, mouseGainPerRound);

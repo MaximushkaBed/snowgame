@@ -17,7 +17,7 @@ namespace SnowGame
         private const float CountdownStep = 0.8f;
         private const float GoSeconds = 0.7f;
         private const int HitPoints = 10, RescuePoints = 25, StolenGiftPoints = 50;
-        private const int RoundsWithHints = 3; // the first three rounds remind the controls
+        private const int RoundsWithHints = 1; // the first round explains the controls, later cards say what changed
 
         private static RoundReferee instance;
 
@@ -325,6 +325,10 @@ namespace SnowGame
             hudStyle.fontSize = 15;
             GUI.Label(new Rect(box.x + 66, box.y, 170, box.height),
                 $"{Localization.Get("hud_you", "Ты")} {player} : {king} {Localization.Get("hud_king", "Король")}", hudStyle);
+            // Under it: the score of wins over the rounds played before this one.
+            var wins = new Rect(box.x, box.yMax + 2, box.width, 20);
+            GUI.DrawTexture(wins, strip);
+            GUI.Label(wins, WinsText(), footStyle);
 
             if (round < RoundsWithHints)
             {
@@ -336,6 +340,9 @@ namespace SnowGame
             if (Time.unscaledTime < goUntil)
                 DrawBigText(width, Localization.Get("countdown_go", "Вперёд!"), (goUntil - Time.unscaledTime) / GoSeconds, 1f);
         }
+
+        private static string WinsText() => string.Format(Localization.Get("hud_wins", "Победы: {0} : {1}"),
+            RoundProgress.PlayerWins, RoundProgress.KingWins);
 
         private void DrawResult(float width)
         {
@@ -372,6 +379,9 @@ namespace SnowGame
                 GUI.Label(new Rect(box.x + 20, box.y + 122, box.width - 40, 30),
                     Localization.Get("result_tip", "Сбивай мышей, пока они несут подарок, — это +25."), footStyle);
             }
+
+            // The score of wins already counts this round.
+            GUI.Label(new Rect(box.x, box.y + 150, box.width, 22), WinsText(), footStyle);
 
             float bx = box.center.x - 120, y = box.y + 176;
             if (result.PlayerWon && !RoundProgress.IsFinal(round))

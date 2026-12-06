@@ -86,4 +86,7 @@ hint_faster;Мыши стали быстрее!;The mice got faster!;Тышқа�
 hint_final;Последний бой! Обгони Мышиного короля.;The final battle! Beat the Mouse King.;Соңғы шайқас! Тышқан патшадан оз.
 result_tip;Сбивай мышей, пока они несут подарок, — это +25.;Hit mice while they carry a gift — that's +25.;Сыйлық көтерген тышқанды құлат — бұл +25.
 hint_title_keys;Enter — играть   ·   WASD — ходить   ·   Esc — пауза;Enter — play   ·   WASD — move   ·   Esc — pause;Enter — ойнау   ·   WASD — жүру   ·   Esc — үзіліс
-hint_map_keys;← → ↑ ↓ — выбрать раунд   ·   Enter — начать   ·   Esc — назад;← → ↑ ↓ — choose a round   ·   Enter — start   ·   Esc — back;← → ↑ ↓ — раунд таңдау   ·   Enter — бастау   ·   Esc — артқа
+hint_map_keys;← → — выбрать раунд   ·   Enter — начать   ·   Esc — назад;← → — choose a round   ·   Enter — start   ·   Esc — back;← → — раунд таңдау   ·   Enter — бастау   ·   Esc — артқа
+map_wins_title;Счёт побед;Wins;Жеңістер есебі
+map_points;Очки: {0} : {1};Points: {0} : {1};Ұпай: {0} : {1}
+hud_wins;Победы: {0} : {1};Wins: {0} : {1};Жеңістер: {0} : {1}

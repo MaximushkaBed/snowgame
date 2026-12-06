@@ -4,8 +4,8 @@ using UnityEngine.InputSystem;
 namespace SnowGame
 {
     // Start screen and round map. Shown once when the game launches and again from the pause menu.
-    // Title: picture, game name, Play and Quit. Play opens the map: ten rounds on a snake path,
-    // the total score against the Mouse King, stars and the score of each played round,
+    // Title: picture, game name, Play and Quit. Play opens the map: three rounds in a row,
+    // the score of wins against the Mouse King, stars and the score of each played round,
     // a lock on the closed ones, the Nutcracker above the chosen round.
     // The room stays frozen behind (time scale 0) until a round starts.
     public sealed class TitleScreen : MonoBehaviour
@@ -72,10 +72,6 @@ namespace SnowGame
             if (keyboard.escapeKey.wasPressedThisFrame) page = Page.Title;
             if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame) Select(selected - 1);
             if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame) Select(selected + 1);
-            // In the snake the round straight above or below round i is round 9 - i.
-            if (keyboard.upArrowKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame
-                || keyboard.wKey.wasPressedThisFrame || keyboard.sKey.wasPressedThisFrame)
-                Select(RoundProgress.Count - 1 - selected);
             if (confirm) StartRound(selected);
         }
 
@@ -216,20 +212,19 @@ namespace SnowGame
             GUI.DrawTexture(new Rect(r.xMax, r.y, t, r.height), color);
         }
 
-        // Ten rounds as a snake: 1–5 left to right on top, 6–10 right to left below.
-        private const int PerRow = 5;
-        private const float Node = 96f, NodeHeight = 112f, Gap = 24f, RowTop = 150f, RowStep = 160f;
+        // The rounds stand in one row, left to right, joined by a dotted path.
+        private const float Node = 96f, NodeHeight = 112f, Gap = 72f, RowTop = 236f;
 
         private static Rect RoundBox(int round, float width)
         {
-            int row = round / PerRow;
-            int column = row % 2 == 0 ? round % PerRow : PerRow - 1 - round % PerRow;
-            float left = (width - (PerRow * Node + (PerRow - 1) * Gap)) / 2;
-            return new Rect(left + column * (Node + Gap), RowTop + row * RowStep, Node, NodeHeight);
+            float left = (width - (RoundProgress.Count * Node + (RoundProgress.Count - 1) * Gap)) / 2;
+            return new Rect(left + round * (Node + Gap), RowTop, Node, NodeHeight);
         }
 
         private void DrawMap(float width)
         {
+            // The title art shows its own lettering and PLAY; a deep shade keeps them from fighting the map.
+            GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), shade);
             GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), shade);
             DrawScore(width);
 
@@ -245,28 +240,34 @@ namespace SnowGame
                 StartRound(selected);
             if (Sfx.Button(new Rect(bx + 220, 446, 200, 40), Localization.Get("btn_back", "Назад"), buttonStyle))
                 page = Page.Title;
-            GUI.Label(new Rect(0, 496, width, 30), Localization.Get("hint_map_keys", "← → ↑ ↓ — выбрать раунд   ·   Enter — начать   ·   Esc — назад"), hintStyle);
+            GUI.Label(new Rect(0, 496, width, 30), Localization.Get("hint_map_keys", "← → — выбрать раунд   ·   Enter — начать   ·   Esc — назад"), hintStyle);
         }
 
-        // Total score over all played rounds: Nutcracker on the left, Mouse King on the right.
+        // Score of wins against the Mouse King: rounds won by each side, the total points under it.
         private void DrawScore(float width)
         {
-            int player = RoundProgress.TotalPlayer, kingTotal = RoundProgress.TotalKing;
+            int wins = RoundProgress.PlayerWins, kingWins = RoundProgress.KingWins;
+            int points = RoundProgress.TotalPlayer, kingPoints = RoundProgress.TotalKing;
             float cx = width / 2;
-            GUI.Label(new Rect(0, 14, width, 24), Localization.Get("map_score_title", "Общий счёт с Мышиным королём"), nameStyle);
-            if (nutcracker) GUI.DrawTexture(new Rect(cx - 190, 40, 48, 48), nutcracker);
-            if (king) GUI.DrawTexture(new Rect(cx + 142, 40, 48, 48), king);
+            GUI.Label(new Rect(0, 24, width, 24), Localization.Get("map_wins_title", "Счёт побед"), nameStyle);
+            if (nutcracker) GUI.DrawTexture(new Rect(cx - 200, 52, 64, 64), nutcracker);
+            if (king) GUI.DrawTexture(new Rect(cx + 136, 52, 64, 64), king);
 
             var lead = new Color(0.94f, 0.75f, 0.24f);
             var behind = new Color(0.8f, 0.85f, 0.95f);
-            scoreStyle.normal.textColor = player >= kingTotal ? lead : behind;
-            GUI.Label(new Rect(cx - 140, 42, 110, 44), player.ToString(), scoreStyle);
-            GUI.Label(new Rect(cx - 30, 42, 60, 44), ":", titleStyle);
-            scoreStyle.normal.textColor = kingTotal > player ? lead : behind;
-            GUI.Label(new Rect(cx + 30, 42, 110, 44), kingTotal.ToString(), scoreStyle);
-            GUI.Label(new Rect(0, 90, width, 20),
-                player > kingTotal ? Localization.Get("map_score_ahead", "Щелкунчик впереди")
-                : player < kingTotal ? Localization.Get("map_score_behind", "Король впереди — обгони его!")
+            scoreStyle.normal.textColor = wins >= kingWins ? lead : behind;
+            GUI.Label(new Rect(cx - 140, 54, 110, 60), wins.ToString(), scoreStyle);
+            GUI.Label(new Rect(cx - 30, 54, 60, 60), ":", titleStyle);
+            scoreStyle.normal.textColor = kingWins > wins ? lead : behind;
+            GUI.Label(new Rect(cx + 30, 54, 110, 60), kingWins.ToString(), scoreStyle);
+
+            GUI.Label(new Rect(0, 118, width, 20),
+                string.Format(Localization.Get("map_points", "Очки: {0} : {1}"), points, kingPoints), smallStyle);
+            // Who leads: by wins first, by points when the wins are equal.
+            int leader = wins != kingWins ? wins - kingWins : points - kingPoints;
+            GUI.Label(new Rect(0, 140, width, 20),
+                leader > 0 ? Localization.Get("map_score_ahead", "Щелкунчик впереди")
+                : leader < 0 ? Localization.Get("map_score_behind", "Король впереди — обгони его!")
                 : Localization.Get("map_score_even", "Пока ничья"), smallStyle);
         }
 
@@ -361,7 +362,7 @@ namespace SnowGame
             smallStyle = new GUIStyle(hintStyle) { fontSize = 12 };
             wonStyle = new GUIStyle(smallStyle) { fontStyle = FontStyle.Bold };
             wonStyle.normal.textColor = new Color(0.94f, 0.75f, 0.24f);
-            scoreStyle = new GUIStyle(titleStyle) { fontSize = 36 };
+            scoreStyle = new GUIStyle(titleStyle) { fontSize = 52 };
             buttonStyle = PauseMenu.RedButton();
             quitStyle = new GUIStyle(buttonStyle) { fontSize = 12 };
             quitStyle.normal.background = Solid(new Color(0.1f, 0.12f, 0.24f, 0.9f));

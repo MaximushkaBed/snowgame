@@ -7,7 +7,7 @@ namespace SnowGame
     // The next round opens only if the Nutcracker scored more than the King.
     public static class RoundProgress
     {
-        public const int Count = 10; // the last one is the final with the Mouse King himself
+        public const int Count = 3; // the last one is the final with the Mouse King himself
 
         private const string OpenedKey = "rounds.opened";
         private const string StarsKey = "rounds.stars.";
@@ -33,6 +33,10 @@ namespace SnowGame
         // Score over all played rounds: the game is about overtaking the King in total.
         public static int TotalPlayer => Sum(PlayerScore);
         public static int TotalKing => Sum(KingScore);
+
+        // Score of wins: rounds the Nutcracker won against rounds the King won (by the best attempt of each).
+        public static int PlayerWins => CountRounds(Won);
+        public static int KingWins => CountRounds(round => WasPlayed(round) && !Won(round));
 
         public static void Finish(int round, int playerScore, int kingScore, int stars)
         {
@@ -62,6 +66,14 @@ namespace SnowGame
                 PlayerPrefs.DeleteKey(PlayedKey + i);
             }
             PlayerPrefs.Save();
+        }
+
+        private static int CountRounds(System.Func<int, bool> counts)
+        {
+            int total = 0;
+            for (int i = 0; i < Count; i++)
+                if (counts(i)) total++;
+            return total;
         }
 
         private static int Sum(System.Func<int, int> score)

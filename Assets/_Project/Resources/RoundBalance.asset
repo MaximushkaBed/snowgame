@@ -15,4 +15,4 @@ MonoBehaviour:
   durationSeconds: 90
   warningSeconds: 10
   initialMouseMultiplier: 1
-  mouseGainPerRound: 0.1
+  mouseGainPerRound: 0.25
