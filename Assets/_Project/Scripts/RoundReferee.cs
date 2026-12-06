@@ -241,23 +241,25 @@ namespace SnowGame
                 string.Format(Localization.Get("hold_out", "Продержись {0} секунд"), pacing.DurationSeconds), footStyle);
 
             float x = box.x + 24, w = box.width - 48, y = box.y + 70;
+            // Localized instructions can wrap differently after the GUI matrix scales the font.
+            float twoLines = Mathf.Ceil(2 * hintStyle.lineHeight) + hintStyle.padding.vertical + 6f;
             y = Line(x, y, w, Localization.Get("protect_gifts", "Сохрани хотя бы один подарок до звонка."), textStyle, 44);
-            y = Line(x, y, w, Localization.Get("hint_rescue", "Подбери упавшую коробку и отнеси к ёлке."), hintStyle, 24);
+            y = Line(x, y, w, Localization.Get("hint_rescue", "Подбери упавшую коробку и отнеси к ёлке."), hintStyle, twoLines);
             y += 2;
 
-            y = Line(x, y, w, Localization.Get("hint_snowfall", "Собирай свежий снег там, где оседают снежинки."), hintStyle, 28);
+            y = Line(x, y, w, Localization.Get("hint_snowfall", "Собирай свежий снег там, где оседают снежинки."), hintStyle, twoLines);
             if (round == 0)
             {
                 y = Line(x, y, w, Localization.Get("hint_move", "WASD или стрелки — движение"), hintStyle, 24);
                 y = Line(x, y, w, Localization.Get("hint_throw", "Пробел — снежок"), hintStyle, 24);
                 y = Line(x, y, w, Localization.Get("hint_collect", "Пройди по снегу, чтобы собрать его"), hintStyle, 24);
-                Line(x, y, w, Localization.Get("hint_aim", "Щёлкни по клетке, чтобы бросить в её сторону."), hintStyle, 24);
+                Line(x, y, w, Localization.Get("hint_aim", "Щёлкни по клетке, чтобы бросить в её сторону."), hintStyle, twoLines);
             }
             else
             {
                 y = Line(x, y, w, Localization.Get("hint_block_cost", "Q — преграда за 2 снежка"), hintStyle, 26);
-                y = Line(x, y, w, Localization.Get("hint_roll_cost", "Shift — большой ком за 3 снежка"), hintStyle, 26);
-                if (final) Line(x, y, w, Localization.Get("hint_boss", "Факельщики топят блоки. Ком оглушает короля на 3 секунды."), hintStyle, 40);
+                y = Line(x, y, w, Localization.Get("hint_roll_cost", "Shift — большой ком за 3 снежка"), hintStyle, twoLines);
+                if (final) Line(x, y, w, Localization.Get("hint_boss", "Факельщики топят блоки. Ком оглушает короля на 3 секунды."), hintStyle, twoLines);
             }
 
             if (Sfx.Button(new Rect(box.center.x - 110, box.yMax - 66, 220, 44), Localization.Get("map_start", "В бой!"), buttonStyle))
