@@ -90,3 +90,6 @@ hint_map_keys;← → — выбрать раунд   ·   Enter — начат�
 map_wins_title;Счёт побед;Wins;Жеңістер есебі
 map_points;Очки: {0} : {1};Points: {0} : {1};Ұпай: {0} : {1}
 hud_wins;Победы: {0} : {1};Wins: {0} : {1};Жеңістер: {0} : {1}
+hint_king;Король сам выходит за подарками. Снежок оглушает его, и он роняет подарок: +15, с подарком +25.;The King comes for the gifts himself. A snowball stuns him and he drops the gift: +15, with a gift +25.;Патшаның өзі сыйлыққа шығады. Қар кесегі оны есеңгіретеді, ол сыйлықты түсіреді: +15, сыйлықпен +25.
+hint_king_rage;За 30 секунд до конца король приходит в ярость и бегает быстрее.;30 seconds before the end the King flies into a rage and runs faster.;Соңына 30 секунд қалғанда патша ашуланып, жылдамырақ жүгіреді.
+king_rage;Король в ярости!;The King is furious!;Патша ашулы!

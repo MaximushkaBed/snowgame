@@ -7,6 +7,7 @@ namespace SnowGame
     // Rules of one round and its score against the Mouse King.
     // Nutcracker: +10 for a hit, +25 if the mouse was carrying a gift, +20 for each gift left at the end.
     // Mouse King: +50 for every gift carried into a hole.
+    // Final: the King comes out himself; a hit stuns him for +15 (+25 with a gift), 30 s before the end he rages.
     // The round ends when time runs out or all gifts are stolen. It is won if the Nutcracker has more points.
     // Stars: all gifts saved — 3, at least half — 2, at least one — 1.
     // Order on screen: card with the goal and hints → 3-2-1 «Вперёд!» → play → result.
@@ -17,6 +18,9 @@ namespace SnowGame
         private const float CountdownStep = 0.8f;
         private const float GoSeconds = 0.7f;
         private const int HitPoints = 10, RescuePoints = 25, StolenGiftPoints = 50;
+        // Final: the Mouse King himself. A hit stuns him: +15, or +25 if he drops a gift.
+        private const int KingHitPoints = 15, KingRescuePoints = 25;
+        private const float RageSeconds = 30f, RageSpeed = 1.3f, RageBannerSeconds = 2f;
         private const int RoundsWithHints = 1; // the first round explains the controls, later cards say what changed
 
         private static RoundReferee instance;
@@ -29,6 +33,9 @@ namespace SnowGame
         private int beeps, lastTick, starsSounded;
         private float timeLeft, phaseStarted, goUntil;
         private bool allStolen, resultSounded;
+        private MouseRaider mouseKing;
+        private bool enraged;
+        private float rageBannerUntil;
         private GUIStyle hudStyle, titleStyle, textStyle, hintStyle, footStyle, bigStyle, buttonStyle;
         private Texture2D shade, panel, strip, star;
 
@@ -55,6 +62,7 @@ namespace SnowGame
         private void OnEnable()
         {
             MouseRaider.Hit += OnMouseHit;
+            MouseRaider.KingHit += OnKingHit;
             SceneManager.sceneLoaded += OnSceneLoaded;
             if (pile) pile.Changed += OnGiftsChanged;
         }
@@ -62,6 +70,7 @@ namespace SnowGame
         private void OnDisable()
         {
             MouseRaider.Hit -= OnMouseHit;
+            MouseRaider.KingHit -= OnKingHit;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             if (pile) pile.Changed -= OnGiftsChanged;
         }
@@ -82,6 +91,10 @@ namespace SnowGame
             allStolen = false;
             MouseRaider.SpeedScale = pacing.MouseSpeedMultiplier;
             MusicPlayer.SetTempo(1f);
+            // In the final the Mouse King comes out of the hole himself. The room is fresh, so he is spawned anew.
+            enraged = false;
+            rageBannerUntil = 0f;
+            mouseKing = pile && RoundProgress.IsFinal(round) ? MouseKing.Spawn() : null;
             RoundSession.Flow.RoomLoaded(pile, TitleScreen.IsOpen);
         }
 
@@ -90,6 +103,11 @@ namespace SnowGame
         private void OnMouseHit(bool hadGift)
         {
             if (RoundSession.Flow.RunsGameplay) player += hadGift ? RescuePoints : HitPoints;
+        }
+
+        private void OnKingHit(bool hadGift)
+        {
+            if (RoundSession.Flow.RunsGameplay) player += hadGift ? KingRescuePoints : KingHitPoints;
         }
 
         private void OnGiftsChanged()
@@ -159,6 +177,12 @@ namespace SnowGame
         {
             if (Time.timeScale <= 0f) return; // paused
             timeLeft -= Time.deltaTime;
+            if (mouseKing && !enraged && timeLeft <= RageSeconds)
+            {
+                enraged = true;
+                mouseKing.Enrage(RageSpeed); // he laughs and turns red
+                rageBannerUntil = Time.unscaledTime + RageBannerSeconds;
+            }
             if (pacing.IsWarningActive(timeLeft))
             {
                 MusicPlayer.SetTempo(1.1f);
@@ -270,7 +294,11 @@ namespace SnowGame
             }
             else if (final)
             {
-                Line(x, y, w, Localization.Get("hint_final", "Последний бой! Обгони Мышиного короля."), textStyle, 24);
+                y = Line(x, y, w, Localization.Get("hint_final", "Последний бой! Обгони Мышиного короля."), textStyle, 24);
+                y = Line(x, y, w, "• " + Localization.Get("hint_king",
+                    "Король сам выходит за подарками. Снежок оглушает его, и он роняет подарок: +15, с подарком +25."), hintStyle, 40);
+                Line(x, y, w, "• " + Localization.Get("hint_king_rage",
+                    "За 30 секунд до конца король приходит в ярость и бегает быстрее."), hintStyle, 22);
             }
             else if (pacing.FasterThanFirstRound)
             {
@@ -339,6 +367,9 @@ namespace SnowGame
 
             if (Time.unscaledTime < goUntil)
                 DrawBigText(width, Localization.Get("countdown_go", "Вперёд!"), (goUntil - Time.unscaledTime) / GoSeconds, 1f);
+            if (Time.unscaledTime < rageBannerUntil)
+                DrawBigText(width, Localization.Get("king_rage", "Король в ярости!"),
+                    Mathf.Clamp01((rageBannerUntil - Time.unscaledTime) / 0.5f), 0.6f);
         }
 
         private static string WinsText() => string.Format(Localization.Get("hud_wins", "Победы: {0} : {1}"),

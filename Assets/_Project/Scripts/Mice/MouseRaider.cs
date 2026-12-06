@@ -5,7 +5,7 @@ namespace SnowGame
     [RequireComponent(typeof(SpriteRenderer), typeof(AudioSource))]
     public sealed class MouseRaider : MonoBehaviour
     {
-        public enum Phase { InHole, Emerging, Approaching, AtGifts, Carrying, KnockedBack }
+        public enum Phase { InHole, Emerging, Approaching, AtGifts, Carrying, KnockedBack, Stunned }
 
         [SerializeField] private MouseRoom room;
         [SerializeField] private Vector3Int entrance = new Vector3Int(8, 10, 0);
@@ -30,9 +30,17 @@ namespace SnowGame
         // Later rounds make every mouse faster; RoundReferee sets it when a round starts.
         public static float SpeedScale = 1f;
 
+        // The Mouse King uses the same route, but a snowball only stuns him and makes him drop the gift.
+        // True when he was carrying a gift at the moment of the hit.
+        public static event System.Action<bool> KingHit;
+        public bool IsKing { get; private set; }
+
         private int giftId = -1;
+        private float kingSpeed = 1f;
+        private float stunSeconds;
+        private Color tint = Color.white;
         public Phase State { get; private set; }
-        public float WalkCellsPerSecond => cellsPerSecond * SpeedScale;
+        public float WalkCellsPerSecond => cellsPerSecond * SpeedScale * kingSpeed;
         public Vector3Int OccupiedCell => stepProgress >= 0.5f ? next : cell;
 
         private SpriteRenderer body;
@@ -102,7 +110,44 @@ namespace SnowGame
                 case Phase.KnockedBack:
                     ReturnToHole();
                     break;
+                case Phase.Stunned:
+                    // He blinks while stunned, then walks on from where he stands.
+                    timer -= Time.deltaTime;
+                    body.color = Mathf.Repeat(timer, 0.2f) < 0.1f ? new Color(1f, 0.55f, 0.55f) : tint;
+                    if (timer <= 0f)
+                    {
+                        body.color = tint;
+                        State = Phase.Approaching;
+                    }
+                    break;
             }
+        }
+
+        // Turns a copy of the room's mouse into the Mouse King: his sprites, sounds, speed and stun time.
+        internal void BecomeKing(Sprite[] down, Sprite[] left, Sprite[] right, AudioClip laugh, AudioClip hurt,
+            float speed, float stun, float firstEmergeDelay)
+        {
+            IsKing = true;
+            name = "Mouse King";
+            downFrames = down;
+            leftFrames = left;
+            rightFrames = right;
+            if (laugh) squeak = laugh;
+            if (hurt) hitSound = hurt;
+            kingSpeed = speed;
+            stunSeconds = stun;
+            timer = firstEmergeDelay;
+            // He is twice as tall as a mouse, so the gift rides higher.
+            parcel.transform.localPosition *= 1.8f;
+        }
+
+        // The last part of the final: the King gets faster and turns red.
+        internal void Enrage(float speedFactor)
+        {
+            kingSpeed *= speedFactor;
+            tint = new Color(1f, 0.75f, 0.75f);
+            body.color = tint;
+            if (squeak) audioSource.PlayOneShot(squeak);
         }
 
         private void Emerge()
@@ -195,6 +240,11 @@ namespace SnowGame
         {
             if ((State != Phase.Approaching && State != Phase.AtGifts && State != Phase.Carrying) || OccupiedCell != target)
                 return false;
+            if (IsKing)
+            {
+                StunKing();
+                return true;
+            }
             Hit?.Invoke(giftId >= 0);
             ReleaseGift(false);
             State = Phase.KnockedBack;
@@ -203,6 +253,19 @@ namespace SnowGame
             if (hitSound) audioSource.PlayOneShot(hitSound);
             if (squeak) audioSource.PlayOneShot(squeak);
             return true;
+        }
+
+        // The King drops the gift (it goes back under the tree) and stands still for a moment on his cell.
+        private void StunKing()
+        {
+            KingHit?.Invoke(giftId >= 0);
+            ReleaseGift(false);
+            cell = next = OccupiedCell;
+            stepProgress = 0f;
+            transform.position = room.Feet(cell);
+            State = Phase.Stunned;
+            timer = stunSeconds;
+            if (hitSound) audioSource.PlayOneShot(hitSound);
         }
 
         private void ReturnToHole()
