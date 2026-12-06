@@ -3,10 +3,10 @@ on:
   workflow_dispatch:
     inputs:
       base_tag:
-        description: Published release containing the previous Windows ZIP
-        required: true
+        description: Previous release for update.zst (leave empty for winpart-NNN files)
+        required: false
       target_tag:
-        description: Draft release containing update.zst
+        description: Draft release containing the build update or numbered archive parts
         required: true
       sha256:
         description: SHA-256 of the complete new Windows ZIP
@@ -30,14 +30,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$BASE" =~ ^hackathon-[a-f0-9]{7,40}$ ]]
           [[ "$TARGET" =~ ^hackathon-[a-f0-9]{7,40}$ ]]
           [[ "$EXPECTED" =~ ^[a-f0-9]{64}$ ]]
           [[ "$(gh release view "$TARGET" --json isDraft --jq .isDraft)" == true ]]
-          mkdir base
-          gh release download "$BASE" --pattern SnowGame-Windows-x64.zip --dir base
-          gh release download "$TARGET" --pattern update.zst
-          zstd -d --patch-from=base/SnowGame-Windows-x64.zip update.zst -o SnowGame-Windows-x64.zip
+          if [[ -n "$BASE" ]]; then
+            [[ "$BASE" =~ ^hackathon-[a-f0-9]{7,40}$ ]]
+            mkdir base
+            gh release download "$BASE" --pattern SnowGame-Windows-x64.zip --dir base
+            gh release download "$TARGET" --pattern update.zst
+            zstd -d --patch-from=base/SnowGame-Windows-x64.zip update.zst -o SnowGame-Windows-x64.zip
+          else
+            gh release download "$TARGET" --pattern 'winpart-[0-9][0-9][0-9]'
+            cat winpart-[0-9][0-9][0-9] > SnowGame-Windows-x64.zip
+          fi
           echo "$EXPECTED  SnowGame-Windows-x64.zip" | sha256sum -c -
           unzip -tq SnowGame-Windows-x64.zip
           gh release upload "$TARGET" SnowGame-Windows-x64.zip
