@@ -14,8 +14,6 @@ namespace SnowGame
     public sealed class RoundReferee : MonoBehaviour
     {
         private const float ReferenceHeight = 552f;
-        private const float RoundSeconds = 90f;
-        private const float HurrySeconds = 10f;
         private const float CountdownStep = 0.8f;
         private const float GoSeconds = 0.7f;
         private const int HitPoints = 10, RescuePoints = 25, StolenGiftPoints = 50;
@@ -25,6 +23,8 @@ namespace SnowGame
 
         private GiftPile pile;
         private int round, player, king, delivered;
+        private RoundBalance balance;
+        private RoundPacing pacing;
         private RoundResult result;
         private int beeps, lastTick, starsSounded;
         private float timeLeft, phaseStarted, goUntil;
@@ -44,6 +44,7 @@ namespace SnowGame
 
         private void Awake()
         {
+            balance = RoundBalance.Load();
             shade = Solid(new Color(0.05f, 0.07f, 0.14f, 0.72f));
             panel = Solid(new Color(0.11f, 0.16f, 0.29f, 1f));
             strip = Solid(new Color(0.05f, 0.07f, 0.14f, 0.6f));
@@ -76,9 +77,10 @@ namespace SnowGame
             round = RoundProgress.Current;
             player = king = delivered = 0;
             result = null;
-            timeLeft = RoundSeconds;
+            pacing = balance.ForRound(round);
+            timeLeft = pacing.DurationSeconds;
             allStolen = false;
-            MouseRaider.SpeedScale = 1f + 0.1f * round; // round 10 mice run almost twice as fast
+            MouseRaider.SpeedScale = pacing.MouseSpeedMultiplier;
             MusicPlayer.SetTempo(1f);
             RoundSession.Flow.RoomLoaded(pile, TitleScreen.IsOpen);
         }
@@ -157,7 +159,7 @@ namespace SnowGame
         {
             if (Time.timeScale <= 0f) return; // paused
             timeLeft -= Time.deltaTime;
-            if (timeLeft <= HurrySeconds)
+            if (pacing.IsWarningActive(timeLeft))
             {
                 MusicPlayer.SetTempo(1.1f);
                 int second = Mathf.CeilToInt(timeLeft);
@@ -270,7 +272,7 @@ namespace SnowGame
             {
                 Line(x, y, w, Localization.Get("hint_final", "Последний бой! Обгони Мышиного короля."), textStyle, 24);
             }
-            else
+            else if (pacing.FasterThanFirstRound)
             {
                 Line(x, y, w, Localization.Get("hint_faster", "Мыши стали быстрее!"), textStyle, 24);
             }
@@ -314,7 +316,7 @@ namespace SnowGame
             var box = new Rect(width - 250, 8, 242, 28);
             GUI.DrawTexture(box, strip);
             int seconds = Mathf.CeilToInt(timeLeft);
-            bool hurry = timeLeft <= HurrySeconds;
+            bool hurry = pacing.IsWarningActive(timeLeft);
             // In the last seconds the timer is red and pulses.
             hudStyle.normal.textColor = hurry ? new Color(1f, 0.45f, 0.45f) : Color.white;
             hudStyle.fontSize = hurry ? 15 + Mathf.RoundToInt(3f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * Mathf.PI))) : 15;

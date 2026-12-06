@@ -32,6 +32,7 @@ namespace SnowGame
 
         private int giftId = -1;
         public Phase State { get; private set; }
+        public float WalkCellsPerSecond => cellsPerSecond * SpeedScale;
         public Vector3Int OccupiedCell => stepProgress >= 0.5f ? next : cell;
 
         private SpriteRenderer body;
@@ -96,7 +97,7 @@ namespace SnowGame
                     break;
                 case Phase.Approaching:
                 case Phase.Carrying:
-                    Walk(Time.deltaTime * cellsPerSecond * SpeedScale);
+                    Walk(Time.deltaTime * WalkCellsPerSecond);
                     break;
                 case Phase.KnockedBack:
                     ReturnToHole();
