@@ -22,6 +22,7 @@ namespace SnowGame
         private float roundAge;
         private float nextWave = 1f;
         private int wave;
+        private bool waitingForRaiders;
         internal SnowDefences Defences { get; set; }
         internal DefenceArt Art { get; private set; }
         private int lastBurrow = -1;
@@ -88,12 +89,18 @@ namespace SnowGame
         {
             if (!RoundSession.Flow.RunsGameplay) return;
             roundAge += Time.deltaTime;
+            if (waitingForRaiders && mice.TrueForAll(mouse => mouse.AwaitingWave))
+            {
+                nextWave = Mathf.Min(nextWave, roundAge + 0.75f);
+                waitingForRaiders = false;
+            }
             if (roundAge < nextWave) return;
             int level = RoundProgress.Current;
             int count = level == 0 && wave == 0 ? 1 : mice.Count;
             for (int i = 0; i < count; i++)
                 mice[i].JoinWave(0.9f * i, roundAge);
             wave++;
+            waitingForRaiders = true;
             nextWave = roundAge + (level == 1 ? 14f : 15f);
         }
 

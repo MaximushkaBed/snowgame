@@ -8469,6 +8469,7 @@ Transform:
   - {fileID: 74525886}
   - {fileID: 419032729}
   - {fileID: 182628658}
+  - {fileID: 2469000101}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1463718034
@@ -11814,6 +11815,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SnowGame.GiftRescuer
   pile: {fileID: 375901919}
   room: {fileID: 321938141}
+--- !u!1001 &2469000100
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1440707404}
+    m_Modifications: []
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 0ad07a6252bb4645b8ea8db0addc5759, type: 3}
+--- !u!224 &2469000101 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 11, guid: 0ad07a6252bb4645b8ea8db0addc5759, type: 3}
+  m_PrefabInstance: {fileID: 2469000100}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

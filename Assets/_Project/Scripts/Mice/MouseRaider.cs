@@ -15,6 +15,7 @@ namespace SnowGame
         private RoomGift target;
         private RoomGift carried;
         private RoomGift extraGift;
+        internal bool AwaitingWave => State == Phase.InHole && float.IsPositiveInfinity(timer);
         internal bool Pursues(RoomGift gift) => target == gift &&
             (State == Phase.Emerging || State == Phase.Approaching || State == Phase.AtGifts);
         private Role role;

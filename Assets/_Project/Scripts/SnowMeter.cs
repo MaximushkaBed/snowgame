@@ -4,7 +4,6 @@ using UnityEngine.UI;
 
 namespace SnowGame
 {
-    [ExecuteAlways]
     public sealed class SnowMeter : MonoBehaviour
     {
         [SerializeField] private SnowCollector supply;
@@ -16,11 +15,9 @@ namespace SnowGame
         [SerializeField, Min(0)] private int lowThreshold = 2;
 
         private float warningUntil;
-        private RoundClock clock;
 
         private void Start()
         {
-            if (!Application.IsPlaying(gameObject)) return;
             track.gameObject.SetActive(false);
             fill.gameObject.SetActive(false);
             Refresh();
@@ -28,7 +25,6 @@ namespace SnowGame
 
         private void OnEnable()
         {
-            if (!Application.IsPlaying(gameObject)) return;
             supply.AmountChanged += Refresh;
             supply.SpendRejected += ShowWarning;
             if (didStart) Refresh();
@@ -50,29 +46,6 @@ namespace SnowGame
 
         private void Update()
         {
-            if (!clock)
-            {
-                clock = GetComponentInChildren<RoundClock>(true);
-                if (!clock)
-                {
-                    var prefab = Resources.Load<GameObject>("UI/RoundClock");
-                    if (!prefab) return;
-                    clock = Instantiate(prefab, transform, false).GetComponent<RoundClock>();
-                    clock.name = "Round Clock";
-                    clock.gameObject.hideFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
-                }
-            }
-            if (!Application.IsPlaying(gameObject))
-            {
-                int index = System.Array.IndexOf(RoundSession.Rooms, gameObject.scene.name);
-                clock.gameObject.SetActive(true);
-                int full = RoundBalance.Load().ForRound(Mathf.Max(0, index)).DurationSeconds;
-                clock.Display(full, full, false);
-                return;
-            }
-            bool visible = RoundReferee.ReadClock(out int seconds, out int duration, out bool urgent);
-            if (clock.gameObject.activeSelf != visible) clock.gameObject.SetActive(visible);
-            if (visible) clock.Display(seconds, duration, urgent);
             if (warningUntil > 0f && Time.time >= warningUntil)
                 Refresh();
         }

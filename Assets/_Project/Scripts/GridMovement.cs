@@ -71,6 +71,7 @@ namespace SnowGame
         {
             input.onActionTriggered -= OnInput;
             moveInput.Reset();
+            queuedDirection = Vector3Int.zero;
             if (walking)
             {
                 transform.position = walkTo;
@@ -85,10 +86,10 @@ namespace SnowGame
 
         private void OnInput(InputAction.CallbackContext context)
         {
-            if (!moveInput.ReadPress(context) || IsSliding || Time.timeScale <= 0f)
+            if (!moveInput.ReadPress(context) || Time.timeScale <= 0f)
                 return;
             // A tap during a step is remembered and played right after it.
-            if (walking)
+            if (walking || IsSliding)
                 queuedDirection = HeldDirection;
             else
                 Step(HeldDirection);
@@ -116,11 +117,13 @@ namespace SnowGame
         private void Step(Vector3Int direction)
         {
             nextStepTime = Time.time + secondsPerStep;
-            Face(direction);
             Vector3Int current = floor.WorldToCell(transform.position);
+            if (!CanEnter(current + direction) && direction == HeldDirection && moveInput.OtherDirection != Vector3Int.zero &&
+                CanEnter(current + moveInput.OtherDirection))
+                direction = moveInput.OtherDirection;
+            Face(direction);
             Vector3Int next = current + direction;
-            if (!CanEnter(next))
-                return;
+            if (!CanEnter(next)) return;
 
             // Keep the feet at their original offset inside the cell.
             walkFrom = transform.position;
@@ -155,15 +158,20 @@ namespace SnowGame
                 return;
             if (TryStartSlideCell(walkCell, walkDirection))
             {
-                queuedDirection = Vector3Int.zero;
                 if (slideSound)
                     audioSource.PlayOneShot(slideSound);
                 return;
             }
 
-            if (queuedDirection != Vector3Int.zero && HeldDirection == Vector3Int.zero)
-                Step(queuedDirection);
+            FinishStep();
+        }
+
+        private void FinishStep()
+        {
+            var turn = queuedDirection;
             queuedDirection = Vector3Int.zero;
+            if (turn != Vector3Int.zero && HeldDirection == Vector3Int.zero)
+                Step(turn);
         }
 
         internal bool IsEntering(Vector3Int cell) => (walking && walkCell == cell) || (IsSliding && slide.TargetCell == cell);
@@ -203,7 +211,8 @@ namespace SnowGame
                 return;
 
             slide.Stop();
-            nextStepTime = Time.time + secondsPerStep;
+            nextStepTime = Time.time;
+            FinishStep();
         }
     }
 }
