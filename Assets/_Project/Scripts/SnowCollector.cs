@@ -13,9 +13,9 @@ namespace SnowGame
         [SerializeField] private Tilemap surface;
         [SerializeField] private TileBase[] collectibleTiles;
         [Header("Supply")]
-        [SerializeField, Min(1)] private int capacity = 100;
-        [SerializeField, Min(0)] private int startingAmount;
-        [SerializeField, Min(1)] private int amountPerTile = 10;
+        [SerializeField, Min(1)] private int capacity = 20;
+        [SerializeField, Min(0)] private int startingAmount = 5;
+        [SerializeField, Min(1)] private int amountPerTile = 2;
 
         public int Amount { get; private set; }
         public int Capacity => capacity;
@@ -79,10 +79,17 @@ namespace SnowGame
             }
 
             surface.SetTile(cell, null);
-            Amount += Mathf.Min(amountPerTile, capacity - Amount);
             LastResult = PickupResult.Collected;
+            AddSnow(amountPerTile);
+        }
+
+        internal bool AddSnow(int amount)
+        {
+            if (Amount >= capacity) return false;
+            Amount += Mathf.Min(amount, capacity - Amount);
             AmountChanged?.Invoke();
             Collected?.Invoke();
+            return true;
         }
     }
 }

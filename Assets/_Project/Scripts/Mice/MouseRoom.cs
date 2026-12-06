@@ -17,6 +17,13 @@ namespace SnowGame
         [SerializeField] private Transform treeBase;
         [SerializeField] private MouseBurrow[] burrows;
         [SerializeField] private GridMovement player;
+        internal static readonly Vector3Int[] Directions =
+            { Vector3Int.up, Vector3Int.right, Vector3Int.down, Vector3Int.left };
+        private float roundAge;
+        private float nextWave = 1f;
+        private int wave;
+        internal SnowDefences Defences { get; set; }
+        internal DefenceArt Art { get; private set; }
         private int lastBurrow = -1;
         private Vector3Int trunkCell;
         internal GridMovement Player => player;
@@ -47,6 +54,49 @@ namespace SnowGame
             floor = GetComponent<Tilemap>();
             if (treeBase) trunkCell = floor.WorldToCell(treeBase.position);
             Routes = new MousePathfinder(IsOpen, MustSlide);
+            Art = Resources.Load<DefenceArt>("DefenceArt");
+        }
+
+        private void Start()
+        {
+            if (mice.Count != 1) return;
+            var lead = mice[0];
+            int level = RoundProgress.Current;
+            // Instantiate before changing the lead mouse's appearance or role.
+            for (int i = 0; i <= level; i++)
+            {
+                var helper = Instantiate(lead, transform.parent);
+                helper.SetRole(RoundProgress.IsFinal(level) && i == 0 ? MouseRaider.Role.Torch : MouseRaider.Role.Scout, Art);
+            }
+            lead.SetRole(RoundProgress.IsFinal(level) ? MouseRaider.Role.King : MouseRaider.Role.Scout, Art);
+        }
+
+        private void Update()
+        {
+            if (!RoundSession.Flow.RunsGameplay) return;
+            roundAge += Time.deltaTime;
+            if (roundAge < nextWave) return;
+            int level = RoundProgress.Current;
+            int count = level == 0 && wave == 0 ? 1 : mice.Count;
+            for (int i = 0; i < count; i++)
+                mice[i].JoinWave(0.9f * i, roundAge);
+            wave++;
+            nextWave = roundAge + (level == 0 ? 15f : level == 1 ? 14f : 13f);
+        }
+
+        internal bool IsReserved(Vector3Int cell)
+        {
+            foreach (var hole in burrows)
+                if (hole && hole.Entrance(this) == cell) return true;
+            foreach (var mouse in mice)
+                if (mouse.Reserves(cell)) return true;
+            return false;
+        }
+
+        internal bool HasLooseSnow(Vector3Int cell)
+        {
+            var tile = surface.GetTile(cell);
+            return tile && tile != ice && tile != alternateIce;
         }
 
         internal bool IsOpen(Vector3Int cell) => floor.HasTile(cell) && !blocks.HasTile(cell) && (!treeBase || cell != trunkCell);
@@ -68,12 +118,16 @@ namespace SnowGame
         internal void Register(MouseRaider mouse) => mice.Add(mouse);
         internal void Unregister(MouseRaider mouse) => mice.Remove(mouse);
 
-        internal bool TryHit(Vector3Int cell)
+        internal int HitCell(Vector3Int cell, bool rolling)
         {
+            int count = 0;
             foreach (var mouse in mice)
-                if (mouse.TryHit(cell))
-                    return true;
-            return false;
+            {
+                if (!mouse.TryHit(cell, rolling)) continue;
+                count++;
+                if (!rolling) break;
+            }
+            return count;
         }
     }
 }

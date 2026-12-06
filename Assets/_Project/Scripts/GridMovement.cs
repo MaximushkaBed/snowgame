@@ -56,7 +56,7 @@ namespace SnowGame
 
         private void Awake()
         {
-            if (floor) floor.TryGetComponent(out room);
+            floor.TryGetComponent(out room);
             input = GetComponent<PlayerInput>();
             character = GetComponent<SpriteRenderer>();
             audioSource = GetComponent<AudioSource>();
@@ -116,8 +116,7 @@ namespace SnowGame
         private void Step(Vector3Int direction)
         {
             nextStepTime = Time.time + secondsPerStep;
-            FacingDirection = direction;
-            character.sprite = FacingSprite;
+            Face(direction);
             Vector3Int current = floor.WorldToCell(transform.position);
             Vector3Int next = current + direction;
             if (!CanEnter(next))
@@ -131,6 +130,12 @@ namespace SnowGame
             walkElapsed = 0f;
             walking = true;
             Walked?.Invoke(direction);
+        }
+
+        internal void Face(Vector3Int direction)
+        {
+            FacingDirection = direction;
+            character.sprite = FacingSprite;
         }
 
         private void AdvanceWalk()
@@ -160,6 +165,8 @@ namespace SnowGame
                 Step(queuedDirection);
             queuedDirection = Vector3Int.zero;
         }
+
+        internal bool IsEntering(Vector3Int cell) => (walking && walkCell == cell) || (IsSliding && slide.TargetCell == cell);
 
         private bool CanEnter(Vector3Int cell)
         {

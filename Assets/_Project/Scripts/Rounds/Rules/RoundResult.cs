@@ -8,14 +8,14 @@ namespace SnowGame
         public int KingScore { get; }
         public int TotalGifts { get; }
         public int SavedGifts { get; }
-        public bool PlayerWon => PlayerScore > KingScore;
+        public bool PlayerWon => SavedGifts > 0 && PlayerScore > KingScore;
         public int Stars { get; }
 
-        public RoundResult(int playerScore, int kingScore, int totalGifts, int stolenGifts)
+        public RoundResult(int playerScore, int kingScore, int totalGifts, int stolenGifts, int snowballs = 0)
         {
             TotalGifts = totalGifts;
             SavedGifts = totalGifts - stolenGifts;
-            PlayerScore = playerScore + SavedGifts * PointsPerSavedGift;
+            PlayerScore = playerScore + SavedGifts * PointsPerSavedGift + snowballs;
             KingScore = kingScore;
 
             if (PlayerWon)

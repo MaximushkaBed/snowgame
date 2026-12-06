@@ -25,7 +25,7 @@ namespace SnowGame
         {
             Time.timeScale = Flow.RunsGameplay ? 1f : 0f;
             AudioListener.pause = Flow.PausesGameAudio;
-            MusicPlayer.SetPaused(Flow.PausesGameAudio);
+            MusicPlayer.SetPhase(Flow.Phase);
         }
     }
 }

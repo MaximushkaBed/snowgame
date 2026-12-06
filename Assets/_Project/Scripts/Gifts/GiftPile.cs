@@ -41,6 +41,10 @@ namespace SnowGame
             return best;
         }
 
+        internal RoomGift OtherGiftAt(Vector3Int cell) =>
+            Array.Find(stock, gift => gift.State.OnFloor && gift.State.Cell == cell);
+        internal bool HasGiftAt(Vector3Int cell) => OtherGiftAt(cell) != null;
+
         internal RoomGift DroppedAt(Vector3Int cell) =>
             Array.Find(stock, gift => gift.State.Location == GiftLocation.Dropped && gift.State.Cell == cell);
 

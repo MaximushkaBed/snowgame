@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 namespace SnowGame
 {
     // Start screen and round map. Shown once when the game launches and again from the pause menu.
-    // Title: picture, game name, Play and Quit. Play opens the map: ten rounds on a snake path,
+    // Title: picture, game name, Play and Quit. Play opens the map: three levels,
     // the total score against the Mouse King, stars and the score of each played round,
     // a lock on the closed ones, the Nutcracker above the chosen round.
     // The room stays frozen behind (time scale 0) until a round starts.
@@ -111,12 +111,19 @@ namespace SnowGame
             GUI.Label(new Rect(0, ReferenceHeight - 190, width, 50),
                 Localization.Get("game_title", "Щелкунчик: Снежная оборона"), titleStyle);
 
+            if (Sfx.Button(new Rect(14, 14, 116, 34), Localization.Language == "kk" ? "Қазақша" :
+                Localization.Language == "en" ? "English" : "Русский", buttonStyle))
+                Localization.NextLanguage();
+            if (Sfx.Button(new Rect(width - 160, 14, 146, 34),
+                Localization.Get(AudioListener.volume > 0 ? "menu_sound_on" : "menu_sound_off", "Звук"), buttonStyle))
+                Sfx.ToggleSound();
+
             float x = (width - 420) / 2;
             if (Sfx.Button(new Rect(x, ReferenceHeight - 120, 200, 44), Localization.Get("menu_play", "Играть"), buttonStyle))
                 page = Page.Map;
             if (Sfx.Button(new Rect(x + 220, ReferenceHeight - 120, 200, 44), Localization.Get("btn_quit", "Выйти из игры"), buttonStyle))
                 PauseMenu.QuitGame();
-            GUI.Label(new Rect(0, ReferenceHeight - 60, width, 30), "Enter — играть   ·   WASD — ходить   ·   Esc — пауза", hintStyle);
+            GUI.Label(new Rect(0, ReferenceHeight - 60, width, 30), Localization.Get("title_controls", "Enter — играть"), hintStyle);
         }
 
         private const float Node = 120f, NodeHeight = 112f, Gap = 32f;
@@ -144,7 +151,7 @@ namespace SnowGame
                 StartRound(selected);
             if (Sfx.Button(new Rect(bx + 220, 446, 200, 40), Localization.Get("btn_back", "Назад"), buttonStyle))
                 page = Page.Title;
-            GUI.Label(new Rect(0, 496, width, 30), "← → — выбрать раунд   ·   Enter — начать   ·   Esc — назад", hintStyle);
+            GUI.Label(new Rect(0, 496, width, 30), Localization.Get("map_controls", "← → — выбор   ·   Enter — начать   ·   Esc — назад"), hintStyle);
         }
 
         // Total score over all played rounds: Nutcracker on the left, Mouse King on the right.
@@ -171,11 +178,8 @@ namespace SnowGame
 
         private static void DrawPath(Rect from, Rect to, Texture2D dot)
         {
-            Vector2 a = from.center, b = to.center;
-            bool sameRow = Mathf.Approximately(a.y, b.y);
-            // Dots only in the gap between the boxes.
-            Vector2 start = sameRow ? new Vector2(a.x + Mathf.Sign(b.x - a.x) * Node / 2, a.y) : new Vector2(a.x, from.yMax);
-            Vector2 end = sameRow ? new Vector2(b.x - Mathf.Sign(b.x - a.x) * Node / 2, b.y) : new Vector2(b.x, to.y);
+            Vector2 start = new Vector2(from.xMax, from.center.y);
+            Vector2 end = new Vector2(to.x, to.center.y);
             float length = Vector2.Distance(start, end);
             for (float d = 4; d < length - 3; d += 8)
             {
@@ -237,10 +241,9 @@ namespace SnowGame
                 GUI.DrawTexture(new Rect(box.center.x - 20, box.y - 42, 40, 40), nutcracker);
         }
 
-        // Rounds 1–9 go through the three rooms in turn, the final is under the tree.
         internal static string RoomName(int round)
         {
-            int room = RoundProgress.IsFinal(round) ? 4 : round % 3 + 1;
+            int room = RoundProgress.IsFinal(round) ? 4 : round + 1;
             return Localization.Get("room_" + room, "Комната " + room);
         }
 
@@ -249,6 +252,7 @@ namespace SnowGame
             if (titleStyle != null) return;
             titleStyle = new GUIStyle(GUI.skin.label)
             {
+                font = DefenceArt.InterfaceFont,
                 alignment = TextAnchor.MiddleCenter,
                 fontSize = 34,
                 fontStyle = FontStyle.Bold,

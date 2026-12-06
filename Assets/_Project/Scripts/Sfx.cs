@@ -11,6 +11,17 @@ namespace SnowGame
         private readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         private AudioSource source;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void RestoreSound() => AudioListener.volume = PlayerPrefs.GetInt("ui.sound", 1);
+
+        internal static void ToggleSound()
+        {
+            int volume = AudioListener.volume > 0 ? 0 : 1;
+            AudioListener.volume = volume;
+            PlayerPrefs.SetInt("ui.sound", volume);
+            PlayerPrefs.Save();
+        }
+
         public static void Play(string name, float volume = 1f)
         {
             if (!instance)

@@ -5,15 +5,22 @@ namespace SnowGame
     [RequireComponent(typeof(SpriteRenderer), typeof(AudioSource))]
     public sealed class MouseRaider : MonoBehaviour
     {
-        public enum Phase { InHole, Emerging, Approaching, AtGifts, Carrying, Retreating }
+        public enum Phase { InHole, Emerging, Approaching, AtGifts, Carrying, Retreating, Stunned }
+        internal enum Role { Scout, Torch, King }
 
         [SerializeField] private MouseRoom room;
         private Vector3Int entrance;
         private MouseBurrow burrow;
         private RoomGift target;
         private RoomGift carried;
+        private RoomGift extraGift;
+        private Role role;
+        private bool furious;
+        internal bool Reserves(Vector3Int at) => pile.ReturnCell == at || pile.HasGiftAt(at) ||
+            (State != Phase.InHole && (cell == at || next == at));
         private int route;
         private bool dodgeAvailable;
+        private Vector3Int? approachVia;
         [SerializeField, Range(0f, 1f)] private float dodgeChance = 0.5f;
         [SerializeField, Min(1)] private int dangerRange = 3;
         [SerializeField, Min(0.05f)] private float cellsPerSecond = 1.5f;
@@ -28,13 +35,13 @@ namespace SnowGame
         [SerializeField] private AudioClip stealSound;
         [SerializeField, Min(0f)] private float pickupSeconds = 0.4f;
 
-        // Round rules listen here: true when the mouse was carrying a gift at the moment of the hit.
-        public static event System.Action<bool> Hit;
+        // Points awarded for this hit, including the target type and any carried gift.
+        public static event System.Action<int> Hit;
         // Later rounds make every mouse faster; RoundReferee sets it when a round starts.
         public static float SpeedScale = 1f;
 
         public Phase State { get; private set; }
-        public float WalkCellsPerSecond => cellsPerSecond * SpeedScale;
+        public float WalkCellsPerSecond => cellsPerSecond * SpeedScale * (furious ? 1.3f : 1f);
         public Vector3Int OccupiedCell => stepProgress >= 0.5f ? next : cell;
 
         private SpriteRenderer body;
@@ -63,6 +70,27 @@ namespace SnowGame
             HideInHole();
         }
 
+        internal void SetRole(Role kind, DefenceArt art)
+        {
+            role = kind;
+            if (kind == Role.Scout) return;
+            bool king = kind == Role.King;
+            downFrames = king ? art.kingDown : art.torchDown;
+            leftFrames = king ? art.kingLeft : art.torchLeft;
+            rightFrames = king ? art.kingRight : art.torchRight;
+        }
+
+        internal void JoinWave(float delay, float elapsed)
+        {
+            if (role == Role.King && !furious && elapsed >= 60f)
+            {
+                furious = true;
+                body.color = new Color(1f, 0.72f, 0.65f);
+                Sfx.Play("king_laugh");
+            }
+            if (State == Phase.InHole) timer = Mathf.Min(timer, delay + emergeDelay);
+        }
+
         private static bool HasFrames(Sprite[] frames)
         {
             if (frames == null || frames.Length == 0) return false;
@@ -73,8 +101,7 @@ namespace SnowGame
 
         private void OnDisable()
         {
-            if (room && pile && carried) pile.Drop(carried, transform, OccupiedCell);
-            carried = null;
+            if (room && pile) DropCargo(OccupiedCell);
             if (room) room.Unregister(this);
             body.enabled = false;
         }
@@ -82,6 +109,8 @@ namespace SnowGame
         private void Update()
         {
             if (Time.deltaTime <= 0f) return;
+            if (role == Role.Torch && (State == Phase.Approaching || State == Phase.Carrying))
+                room.Defences?.Heat(OccupiedCell);
             switch (State)
             {
                 case Phase.InHole:
@@ -99,6 +128,10 @@ namespace SnowGame
                     transform.position = Vector3.Lerp(HolePosition, room.Feet(entrance), timer);
                     if (timer >= 1f) State = Phase.Approaching;
                     break;
+                case Phase.Stunned:
+                    timer -= Time.deltaTime;
+                    if (timer <= 0f) State = Phase.Approaching;
+                    break;
                 case Phase.AtGifts:
                     timer -= Time.deltaTime;
                     if (timer <= 0f) PickUpGift();
@@ -115,6 +148,7 @@ namespace SnowGame
         {
             entrance = burrow.Entrance(room);
             dodgeAvailable = Random.value < dodgeChance;
+            approachVia = FlankCell(entrance, target.State.Cell);
             cell = next = entrance;
             heading = Vector3Int.zero;
             routeRetryAt = 0f;
@@ -125,6 +159,25 @@ namespace SnowGame
             State = Phase.Emerging;
             timer = 0f;
             if (squeak) audioSource.PlayOneShot(squeak, 0.55f);
+        }
+
+        // Choose at most one bend for the whole raid. Carriers always take a route home.
+        private Vector3Int? FlankCell(Vector3Int start, Vector3Int goal)
+        {
+            var span = goal - start;
+            if ((route & 1) == 0 || Mathf.Abs(span.x) + Mathf.Abs(span.y) < 5) return null;
+            var middle = new Vector3Int((start.x + goal.x) / 2, (start.y + goal.y) / 2, 0);
+            var side = Mathf.Abs(span.x) >= Mathf.Abs(span.y) ? Vector3Int.up : Vector3Int.right;
+            if ((route & 2) == 0) side = -side;
+            for (int i = 0; i < 2; i++, side = -side)
+            {
+                var cell = middle + 2 * side;
+                if (cell != start && cell != goal && room.IsOpen(cell) &&
+                    room.Routes.NextStep(start, Vector3Int.zero, cell, route) != Vector3Int.zero &&
+                    room.Routes.NextStep(cell, Vector3Int.zero, goal, route, true) != Vector3Int.zero)
+                    return cell;
+            }
+            return null;
         }
 
         private void Walk(float distance)
@@ -142,6 +195,7 @@ namespace SnowGame
                 {
                     if (State == Phase.Approaching && (!target || !target.State.OnFloor))
                     {
+                        approachVia = null;
                         target = pile.ChooseTarget(cell, route);
                         if (!target) State = Phase.Retreating;
                     }
@@ -159,14 +213,21 @@ namespace SnowGame
                             if (carried)
                             {
                                 pile.Deliver(carried, transform, cell);
-                                carried = null;
+                                if (extraGift) pile.Deliver(extraGift, transform, cell);
+                                carried = extraGift = null;
                                 if (stealSound) audioSource.PlayOneShot(stealSound);
                             }
                             HideInHole();
                         }
                         return;
                     }
+                    if (approachVia == cell) approachVia = null;
                     var direction = Dodge(destination);
+                    if (direction == Vector3Int.zero && approaching && approachVia.HasValue)
+                    {
+                        direction = room.Routes.NextStep(cell, heading, approachVia.Value, route);
+                        if (direction == Vector3Int.zero) approachVia = null;
+                    }
                     if (direction == Vector3Int.zero)
                         direction = room.Routes.NextStep(cell, heading, destination, route, approaching);
                     if (direction == Vector3Int.zero)
@@ -195,6 +256,19 @@ namespace SnowGame
             if (pile.TryLift(target, transform, cell, false))
             {
                 carried = target;
+                if (role == Role.King)
+                {
+                    carried.transform.localPosition = Vector3.up * 1.65f;
+                    if (furious)
+                    {
+                        var nearby = pile.OtherGiftAt(cell);
+                        if (pile.TryLift(nearby, transform, cell, false))
+                        {
+                            extraGift = nearby;
+                            extraGift.transform.localPosition = new Vector3(0.45f, 1.35f, 0f);
+                        }
+                    }
+                }
                 State = Phase.Carrying;
             }
             else State = Phase.Approaching;
@@ -221,23 +295,43 @@ namespace SnowGame
             return Vector3Int.zero;
         }
 
-        internal bool TryHit(Vector3Int impact)
+        private void DropCargo(Vector3Int at)
         {
-            if (State == Phase.InHole || State == Phase.Emerging || OccupiedCell != impact) return false;
-            bool hadGift = carried;
-            if (hadGift) pile.Drop(carried, transform, impact);
-            carried = null;
+            if (carried) pile.Drop(carried, transform, at);
+            if (extraGift) pile.Drop(extraGift, transform, at);
+            carried = extraGift = null;
+        }
+
+        internal bool TryHit(Vector3Int impact, bool rolling)
+        {
+            if (State == Phase.InHole || State == Phase.Emerging || State == Phase.Stunned || OccupiedCell != impact)
+                return false;
+            int points = role == Role.King ? (rolling ? 50 : 15) : carried ? 25 : role == Role.Torch ? 20 : 10;
+            DropCargo(impact);
+            approachVia = null;
             target = null;
-            HideInHole();
-            if (hitSound) audioSource.PlayOneShot(hitSound);
-            Hit?.Invoke(hadGift);
+            if (role == Role.King)
+            {
+                cell = next = impact;
+                stepProgress = 0f;
+                transform.position = room.Feet(cell);
+                State = Phase.Stunned;
+                timer = rolling ? 3f : 1f;
+                Sfx.Play("king_hurt");
+            }
+            else
+            {
+                HideInHole();
+                if (hitSound) audioSource.PlayOneShot(hitSound, 0.65f);
+            }
+            Hit?.Invoke(points);
             return true;
         }
 
         private void HideInHole()
         {
             State = Phase.InHole;
-            timer = emergeDelay;
+            timer = float.PositiveInfinity;
             transform.rotation = Quaternion.identity;
             body.enabled = false;
         }

@@ -5,9 +5,9 @@ namespace SnowGame.Tests
     public class RoundPacingTests
     {
         [Test]
-        public void DefaultCurveMatchesAllTenRounds()
+        public void DefaultCurveMatchesThreeLevels()
         {
-            for (int round = 0; round < 10; round++)
+            for (int round = 0; round < 3; round++)
             {
                 var pacing = new RoundPacing(round, 90, 10, 1f, 0.1f);
                 Assert.That(pacing.DurationSeconds, Is.EqualTo(90));

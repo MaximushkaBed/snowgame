@@ -9,7 +9,7 @@ namespace SnowGame
         public GiftLocation Location { get; private set; }
         public Vector3Int Cell { get; private set; }
         public bool OnFloor => Location == GiftLocation.Waiting || Location == GiftLocation.Dropped;
-        private object carrier;
+        public object Carrier { get; private set; }
 
         public GiftState(Vector3Int cell) => Cell = cell;
 
@@ -17,7 +17,7 @@ namespace SnowGame
         {
             if (who == null || !OnFloor || Cell != cell) return false;
             if (isPlayer && Location != GiftLocation.Dropped) return false;
-            carrier = who;
+            Carrier = who;
             Location = isPlayer ? GiftLocation.WithPlayer : GiftLocation.WithMouse;
             return true;
         }
@@ -32,8 +32,8 @@ namespace SnowGame
 
         private bool Place(object who, Vector3Int cell, GiftLocation next)
         {
-            if (carrier == null || !ReferenceEquals(carrier, who)) return false;
-            carrier = null;
+            if (Carrier == null || !ReferenceEquals(Carrier, who)) return false;
+            Carrier = null;
             Cell = cell;
             Location = next;
             return true;

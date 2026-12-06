@@ -11,23 +11,29 @@ namespace SnowGame
         public Sprite Icon => box.sprite;
         private SpriteRenderer box;
         private int floorOrder;
-        private Transform roomParent;
+        private Vector3 dropPosition;
         private Vector3 floorScale;
 
         internal void Initialize(MouseRoom room)
         {
             box = GetComponent<SpriteRenderer>();
             floorOrder = box.sortingOrder;
-            roomParent = transform.parent;
             floorScale = transform.localScale;
             State = new GiftState(room.CellAt(transform.position) + approachOffset);
+        }
+
+        private void LateUpdate()
+        {
+            if (State?.Carrier is Transform holder && holder)
+                transform.position = holder.TransformPoint(Vector3.up * 1.05f);
+            else if (State?.Location == GiftLocation.Dropped)
+                transform.position = dropPosition + Vector3.up * (0.08f * Mathf.Abs(Mathf.Sin(Time.time * 4f)));
         }
 
         internal bool Lift(Transform who, Vector3Int cell, bool player)
         {
             if (!State.TryLift(who, cell, player)) return false;
-            transform.SetParent(who, false);
-            transform.localPosition = Vector3.up * 1.05f;
+            transform.position = who.TransformPoint(Vector3.up * 1.05f);
             transform.localScale = floorScale * 0.72f;
             box.sortingOrder = who.GetComponent<SpriteRenderer>().sortingOrder + 1;
             return true;
@@ -35,10 +41,10 @@ namespace SnowGame
 
         internal void PutOnFloor(MouseRoom room)
         {
-            transform.SetParent(roomParent, false);
             transform.position = room.Center(State.Cell);
             transform.localScale = floorScale;
-            box.sortingOrder = floorOrder;
+            dropPosition = transform.position;
+            box.sortingOrder = State.Location == GiftLocation.Dropped ? 8 : floorOrder;
             box.enabled = State.OnFloor;
         }
     }

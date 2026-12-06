@@ -15,7 +15,7 @@ room_2;Детская;Nursery;Балалар бөлмесі
 room_3;Кухня;Kitchen;Ас үй
 room_4;Под ёлкой;Under the tree;Шырша астында
 hint_collect;Пройди по снегу, чтобы собрать его;Walk over snow to collect it;Қар жинау үшін қардың үстімен жүр
-hint_terricon;У террикона зажми E — много снега;Hold E at the snow pile for lots of snow;Үйінді қасында E-ні басып тұр — қар көп
+hint_terricon;Зажми E рядом со снежным терриконом, чтобы пополнить снежки.;Hold E beside the snow heap to replenish snowballs.;Қар кесектерін толықтыру үшін үйінді жанында E басып тұр.
 hint_throw;Пробел — бросить снежок в мышь;Space — throw a snowball at a mouse;Бос орын — тышқанға қар лақтыр
 hint_block;Q — поставить снежный блок, мыши его обходят;Q — place a snow block, mice walk around it;Q — қар блогын қой, тышқандар оны айналып өтеді
 hint_roll;Shift — скатить ком, он сбивает всех мышей в ряду;Shift — roll a big snowball, it knocks down every mouse in the row;Shift — үлкен қар шарын домалат, ол қатардағы барлық тышқанды құлатады
@@ -23,7 +23,7 @@ hint_ice;Лёд скользкий: всё скользит до препятс�
 hint_torch;Мыши с факелами растапливают блоки;Torch mice melt snow blocks;Алауы бар тышқандар блоктарды ерітеді
 hint_goal;Набери {0} очков и обгони Мышиного короля;Score {0} points and beat the Mouse King;{0} ұпай жина және Тышқан патшадан оз
 countdown_go;Вперёд!;Go!;Алға!
-hud_need_snow;Нужен снег!;Need snow!;Қар керек!
+hud_need_snow;Нет снежков!;Out of snowballs!;Қар кесегі жетпейді!
 hud_gifts;Подарки;Gifts;Сыйлықтар
 timer_up;Время вышло!;Time's up!;Уақыт бітті!
 round_won;Комната отбита!;Room defended!;Бөлме қорғалды!
@@ -85,3 +85,21 @@ hint_controls;WASD — ходить · Пробел — снежок · Esc — 
 hint_faster;Мыши стали быстрее!;The mice got faster!;Тышқандар жылдамдады!
 hint_final;Последний бой! Обгони Мышиного короля.;The final battle! Beat the Mouse King.;Соңғы шайқас! Тышқан патшадан оз.
 result_tip;Сбивай мышей, пока они несут подарок, — это +25.;Hit mice while they carry a gift — that's +25.;Сыйлық көтерген тышқанды құлат — бұл +25.
+hint_block_cost;Q — преграда на 10 секунд за 2 снежка;Q — a 10-second barrier for 2 snowballs;Q — 2 қар кесегіне 10 секундтық бөгет
+hint_roll_cost;Shift или ПКМ — большой ком за 3 снежка. Пробивает весь ряд.;Shift or right-click — roll through the row for 3 snowballs.;Shift немесе оң жақ батырма — 3 қар кесегінен үлкен шар домалат.
+hint_boss;Факельщики топят блоки. Ком оглушает короля на 3 секунды.;Torch mice melt barriers. A rolling ball stuns the King for 3 seconds.;Алаулы тышқандар блоктарды ерітеді. Үлкен қар шары патшаны 3 секундқа тоқтатады.
+controls_first;WASD — ходить · Пробел / ЛКМ — бросить · E у сугроба — пополнить · Esc — пауза;WASD — move · Space / click — throw · E by the pile — refill · Esc — pause;WASD — жүру · Бос орын — лақтыру · Үйіндіде E — толықтыру · Esc — үзіліс
+controls_tools;Пробел / ЛКМ — бросок · Q — блок (2) · Shift / ПКМ — ком (3) · E — пополнить · Esc — пауза;Space / click — throw · Q — block (2) · Shift / RMB — roll (3) · E — refill · Esc — pause;Бос орын — лақтыру · Q — блок (2) · Shift — шар (3) · E — толықтыру · Esc — үзіліс
+campaign_total;Лучший общий счёт  {0} : {1};Campaign best  {0} : {1};Үздік жалпы есеп  {0} : {1}
+title_controls;Enter — играть · WASD — ходить · Esc — пауза;Enter — play · WASD — move · Esc — pause;Enter — ойнау · WASD — жүру · Esc — үзіліс
+map_controls;← → — выбрать уровень · Enter — начать · Esc — назад;← → — select a level · Enter — start · Esc — back;← → — деңгей таңдау · Enter — бастау · Esc — артқа
+hud_throw;Пробел ({0});Space ({0});Бос орын ({0})
+hint_aim;Щёлкни по клетке, чтобы бросить снежок в её сторону.;Click a tile to throw a snowball in that direction.;Торды басып, сол бағытқа қар лақтыр.
+campaign_again;Начать с первого уровня;Play from level one;Бірінші деңгейден бастау
+hold_out;Продержись {0} секунд;Hold out for {0} seconds;{0} секунд бойы қорған
+time_left;Осталось {0};Time left {0};Қалған уақыт {0}
+hint_scoring;Мышь +10 · мышь с подарком +25 · спасённый подарок +20 · украденный подарок даёт королю +50;Mouse +10 · carrier +25 · saved gift +20 · stolen gift gives the King +50;Тышқан +10 · сыйлық тасыған тышқан +25 · сақталған сыйлық +20 · ұрланған сыйлық патшаға +50
+hint_rescue;Сбитая мышь роняет подарок. Подбери его и отнеси к подножию ёлки.;Hit a carrier, pick up its dropped gift and bring it to the foot of the tree.;Тышқан түсірген сыйлықты көтеріп, шыршаның түбіне жеткіз.
+ammo_name;Снежки;Snowballs;Қар кесектері
+return_here;Вернуть сюда;Return gift here;Сыйлықты әкел
+ammo_low;Мало снежков;Need more;Қар жетпейді

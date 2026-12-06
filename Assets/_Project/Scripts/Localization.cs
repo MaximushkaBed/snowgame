@@ -6,7 +6,19 @@ namespace SnowGame
     // Texts from Resources/Localization.csv (columns: key;ru;en;kk).
     public static class Localization
     {
-        public static string Language = "ru";
+        private static readonly string[] Languages = { "ru", "kk", "en" };
+        public static string Language { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Restore() => Language = PlayerPrefs.GetString("ui.language", "ru");
+
+        internal static void NextLanguage()
+        {
+            int next = (System.Array.IndexOf(Languages, Language) + 1) % Languages.Length;
+            Language = Languages[next];
+            PlayerPrefs.SetString("ui.language", Language);
+            PlayerPrefs.Save();
+        }
 
         private static Dictionary<string, string> texts;
         private static string loaded;
