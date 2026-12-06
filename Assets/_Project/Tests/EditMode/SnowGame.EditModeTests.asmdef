@@ -1,0 +1,6 @@
+{
+    "name": "SnowGame.EditModeTests",
+    "references": ["SnowGame.RoundRules"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}
