@@ -4,9 +4,7 @@ using UnityEngine.InputSystem;
 namespace SnowGame
 {
     // Start screen and round map. Shown once when the game launches and again from the pause menu.
-    // Title: picture, game name, Play and Quit. Play opens the map: three levels,
-    // the total score against the Mouse King, stars and the score of each played round,
-    // a lock on the closed ones, the Nutcracker above the chosen round.
+    // The map shows the three rooms, their stars and the next unlocked room.
     // The room stays frozen behind (time scale 0) until a round starts.
     public sealed class TitleScreen : MonoBehaviour
     {

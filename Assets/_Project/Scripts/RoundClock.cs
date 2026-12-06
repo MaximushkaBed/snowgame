@@ -7,13 +7,16 @@ namespace SnowGame
     public sealed class RoundClock : MonoBehaviour
     {
         [SerializeField] private TMP_Text digits;
+        [SerializeField] private RectTransform remaining;
+        [SerializeField] private UnityEngine.UI.Image barColor;
         [SerializeField] private Color normal = new Color(1f, 0.91f, 0.68f);
         [SerializeField] private Color warning = new Color(1f, 0.52f, 0.45f);
         private int shown = -1;
 
-        internal void Display(int seconds, bool urgent)
+        internal void Display(int seconds, int duration, bool urgent)
         {
-            digits.color = urgent ? warning : normal;
+            digits.color = barColor.color = urgent ? warning : normal;
+            remaining.anchorMax = new Vector2(Mathf.Clamp01((float)seconds / duration), 0.5f);
             if (shown == seconds) return;
             digits.text = $"{seconds / 60}:{seconds % 60:00}";
             shown = seconds;

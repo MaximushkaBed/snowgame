@@ -66,12 +66,13 @@ namespace SnowGame
             {
                 int index = System.Array.IndexOf(RoundSession.Rooms, gameObject.scene.name);
                 clock.gameObject.SetActive(true);
-                clock.Display(RoundBalance.Load().ForRound(Mathf.Max(0, index)).DurationSeconds, false);
+                int full = RoundBalance.Load().ForRound(Mathf.Max(0, index)).DurationSeconds;
+                clock.Display(full, full, false);
                 return;
             }
-            bool visible = RoundReferee.ReadClock(out int seconds, out bool urgent);
+            bool visible = RoundReferee.ReadClock(out int seconds, out int duration, out bool urgent);
             if (clock.gameObject.activeSelf != visible) clock.gameObject.SetActive(visible);
-            if (visible) clock.Display(seconds, urgent);
+            if (visible) clock.Display(seconds, duration, urgent);
             if (warningUntil > 0f && Time.time >= warningUntil)
                 Refresh();
         }

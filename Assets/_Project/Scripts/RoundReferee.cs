@@ -19,7 +19,7 @@ namespace SnowGame
         private int beeps, starsSounded;
         private float timeLeft, phaseStarted, goUntil;
         private bool allStolen, resultSounded;
-        private GUIStyle hudStyle, titleStyle, textStyle, hintStyle, footStyle, bigStyle, buttonStyle;
+        private GUIStyle titleStyle, textStyle, hintStyle, footStyle, bigStyle, buttonStyle;
         private Texture2D shade, panel, strip, star;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -62,7 +62,9 @@ namespace SnowGame
             if (pile) pile.Changed -= OnGiftsChanged;
             pile = FindFirstObjectByType<GiftPile>();
             if (pile) pile.Changed += OnGiftsChanged;
-            round = RoundProgress.Current;
+            int sceneIndex = System.Array.IndexOf(RoundSession.Rooms, SceneManager.GetActiveScene().name);
+            round = sceneIndex >= 0 ? sceneIndex : RoundProgress.Current;
+            RoundProgress.Current = round;
             result = null;
             pacing = balance.ForRound(round);
             timeLeft = pacing.DurationSeconds;
@@ -73,8 +75,9 @@ namespace SnowGame
 
         private float InPhase => Time.unscaledTime - phaseStarted;
 
-        internal static bool ReadClock(out int seconds, out bool urgent)
+        internal static bool ReadClock(out int seconds, out int duration, out bool urgent)
         {
+            duration = instance ? Mathf.Max(1, instance.pacing.DurationSeconds) : 1;
             seconds = instance ? Mathf.CeilToInt(instance.timeLeft) : 0;
             urgent = instance && instance.pacing.IsWarningActive(instance.timeLeft);
             var phase = RoundSession.Flow.Phase;
@@ -165,7 +168,6 @@ namespace SnowGame
             phaseStarted = Time.unscaledTime;
             starsSounded = 0;
             resultSounded = false;
-
         }
 
         // After the whistle: the win or loss jingle, then the stars ring one by one.
@@ -220,7 +222,7 @@ namespace SnowGame
             }
         }
 
-        // Before the round: where we are, what to do, how points are given, and the controls.
+        // Before the round: the room, the rescue objective and its controls.
         private void DrawCard(float width)
         {
             GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), shade);
@@ -287,12 +289,8 @@ namespace SnowGame
             GUI.color = oldColor;
         }
 
-        // Top right: time left and the score of this round. Bottom: controls in the first rounds.
         private void DrawHud(float width)
         {
-            GUI.Label(new Rect(width / 2 - 65, 34, 253, 19),
-                string.Format(Localization.Get("gifts_left", "Подарки {0} из {1}"), pile.Count - pile.Delivered, pile.Count), hudStyle);
-
             var bottom = new Rect(0, ReferenceHeight - 22, width, 22);
             GUI.DrawTexture(bottom, strip);
             string hint = round == 0 ? "controls_first" : "controls_tools";
@@ -357,8 +355,7 @@ namespace SnowGame
 
         private void EnsureStyles()
         {
-            if (hudStyle != null) return;
-            hudStyle = new GUIStyle(GUI.skin.label) { font = DefenceArt.InterfaceFont, fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            if (titleStyle != null) return;
             titleStyle = new GUIStyle(GUI.skin.label) { font = DefenceArt.InterfaceFont, fontSize = 24, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             titleStyle.normal.textColor = new Color(0.94f, 0.75f, 0.24f);
             textStyle = new GUIStyle(GUI.skin.label) { font = DefenceArt.InterfaceFont, fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = true };
