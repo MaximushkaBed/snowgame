@@ -105,3 +105,5 @@ return_here;Вернуть сюда;Return gift here;Сыйлықты әкел
 ammo_low;Мало снежков;Need more;Қар жетпейді
 gift_pick_up;Подобрать;Pick up;Көтеріп ал
 gift_returned;Подарок спасён;Gift saved;Сыйлық құтқарылды
+heap_scoop;Удерживай E — набрать снежки;Hold E to scoop snowballs;Қар жинау үшін E пернесін басып тұр
+heap_full;Запас снежков полон;Snowball supply full;Қар қоры толы

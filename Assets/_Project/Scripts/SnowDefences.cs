@@ -25,6 +25,8 @@ namespace SnowGame
         private DefenceArt art;
         private float nextScoop;
 
+        internal bool CanReachPile => floor && (floor.WorldToCell(transform.position) - pileCell).sqrMagnitude <= 2;
+
         internal void Configure(Tilemap ground, Tilemap obstacles, DefenceArt sprites)
         {
             floor = ground;
@@ -47,11 +49,10 @@ namespace SnowGame
             UpdateBlocks();
             var keys = Keyboard.current;
             if (keys == null) return;
-            Vector3Int here = floor.WorldToCell(transform.position);
-            if (keys.eKey.isPressed && Time.time >= nextScoop && (here - pileCell).sqrMagnitude <= 1)
+            if (keys.eKey.isPressed && Time.time >= nextScoop && CanReachPile)
                 Scoop();
             if (RoundProgress.Current > 0 && keys.qKey.wasPressedThisFrame)
-                Place(here + movement.FacingDirection);
+                Place(floor.WorldToCell(transform.position) + movement.FacingDirection);
         }
 
         private void Scoop()

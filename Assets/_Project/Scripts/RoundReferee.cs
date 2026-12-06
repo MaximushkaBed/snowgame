@@ -347,7 +347,10 @@ namespace SnowGame
 
             var bottom = new Rect(0, ReferenceHeight - 22, width, 22);
             GUI.DrawTexture(bottom, strip);
-            GUI.Label(bottom, Localization.Get(round == 0 ? "controls_first" : "controls_tools", ""), footStyle);
+            string hint = round == 0 ? "controls_first" : "controls_tools";
+            if (supply && supply.TryGetComponent(out SnowDefences defences) && defences.CanReachPile)
+                hint = supply.Amount < supply.Capacity ? "heap_scoop" : "heap_full";
+            GUI.Label(bottom, Localization.Get(hint, ""), footStyle);
             if (hitLabel != null && Time.time < hitLabelUntil)
                 GUI.Label(new Rect(box.x, box.yMax, box.width, 22), hitLabel, footStyle);
 
