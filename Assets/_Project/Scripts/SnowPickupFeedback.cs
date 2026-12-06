@@ -17,6 +17,7 @@ namespace SnowGame
             new Vector2(-0.42f, 0.18f), new Vector2(0.06f, 0.08f), new Vector2(0.43f, 0.24f)
         };
 
+        internal Sprite Flake => flake;
         private SnowCollector collector;
         private AudioSource sound;
         private SpriteRenderer[] flakes;

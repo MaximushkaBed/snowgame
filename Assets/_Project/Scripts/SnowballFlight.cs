@@ -13,9 +13,7 @@ namespace SnowGame
             new Vector2(-0.19f, -0.18f), new Vector2(0.21f, -0.14f)
         };
 
-        internal static event System.Action<int, bool> ShotResolved;
         private bool rolling;
-        private int hits;
         private Tilemap floor;
         private Tilemap blocks;
         private MouseRoom mice;
@@ -97,13 +95,11 @@ namespace SnowGame
         {
             if (!mice) return false;
             int count = mice.HitCell(cell, rolling);
-            hits += count;
             return count > 0 && !rolling;
         }
 
         private void Burst(AudioClip sound)
         {
-            ShotResolved?.Invoke(hits, rolling);
             ball.enabled = false;
             transform.localScale = Vector3.one;
             if (sound) GetComponent<AudioSource>().PlayOneShot(sound);

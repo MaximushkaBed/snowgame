@@ -7,7 +7,6 @@ namespace SnowGame
     {
         public Font interfaceFont;
         public static Font InterfaceFont => Resources.Load<DefenceArt>("DefenceArt").interfaceFont;
-        public Sprite snowPile;
         public Sprite rollingBall;
         public TileBase[] barriers;
         public Sprite[] torchDown, torchLeft, torchRight;

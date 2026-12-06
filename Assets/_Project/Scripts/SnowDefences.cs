@@ -9,38 +9,24 @@ namespace SnowGame
     public sealed class SnowDefences : MonoBehaviour
     {
         private const int BlockCost = 2;
-        private const int ScoopAmount = 2;
         private const float BlockSeconds = 10f;
         private readonly Dictionary<Vector3Int, float> expiry = new();
         private readonly List<Vector3Int> cells = new();
-        private static readonly Vector3Int[] Piles =
-        {
-            new Vector3Int(7, 9, 0), new Vector3Int(3, 7, 0), new Vector3Int(8, 3, 0)
-        };
-        private Vector3Int pileCell;
         private Tilemap floor, blocks;
         private MouseRoom room;
         private SnowCollector supply;
         private GridMovement movement;
         private DefenceArt art;
-        private float nextScoop;
-
-        internal bool CanReachPile => floor && (floor.WorldToCell(transform.position) - pileCell).sqrMagnitude <= 2;
-
         internal void Configure(Tilemap ground, Tilemap obstacles, DefenceArt sprites)
         {
             floor = ground;
             blocks = obstacles;
             art = sprites;
-            pileCell = Piles[RoundProgress.Current];
             room = floor.GetComponent<MouseRoom>();
             supply = GetComponent<SnowCollector>();
             movement = GetComponent<GridMovement>();
-            var mound = new GameObject("Террикон").AddComponent<SpriteRenderer>();
-            mound.transform.SetParent(floor.transform, false);
-            mound.transform.position = floor.GetCellCenterWorld(pileCell);
-            mound.sortingOrder = 3;
-            mound.sprite = art.snowPile;
+            var snowfall = ground.gameObject.AddComponent<RoomSnowfall>();
+            snowfall.Configure(room, ground, supply, GetComponent<SnowPickupFeedback>().Flake);
         }
 
         private void Update()
@@ -49,22 +35,13 @@ namespace SnowGame
             UpdateBlocks();
             var keys = Keyboard.current;
             if (keys == null) return;
-            if (keys.eKey.isPressed && Time.time >= nextScoop && CanReachPile)
-                Scoop();
             if (RoundProgress.Current > 0 && keys.qKey.wasPressedThisFrame)
                 Place(floor.WorldToCell(transform.position) + movement.FacingDirection);
         }
 
-        private void Scoop()
-        {
-            if (!supply.AddSnow(ScoopAmount)) return;
-            nextScoop = Time.time + 0.55f;
-            Sfx.Play("terricon_scoop", 0.75f);
-        }
-
         internal bool Place(Vector3Int target)
         {
-            if (!room.IsOpen(target) || target == pileCell || movement.IsEntering(target) || room.IsReserved(target))
+            if (!room.IsOpen(target) || movement.IsEntering(target) || room.IsReserved(target))
                 return false;
             if (!supply.TrySpend(BlockCost))
             {

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SnowGame
@@ -22,7 +23,8 @@ namespace SnowGame
             (State != Phase.InHole && (cell == at || next == at));
         private int route;
         private bool dodgeAvailable;
-        private Vector3Int? approachVia;
+        private int seenLayout;
+        private readonly HashSet<Vector3Int> danger = new();
         [SerializeField, Range(0f, 1f)] private float dodgeChance = 0.5f;
         [SerializeField, Min(1)] private int dangerRange = 3;
         [SerializeField, Min(0.05f)] private float cellsPerSecond = 1.5f;
@@ -37,8 +39,6 @@ namespace SnowGame
         [SerializeField] private AudioClip stealSound;
         [SerializeField, Min(0f)] private float pickupSeconds = 0.4f;
 
-        // Points awarded for this hit, including the target type and any carried gift.
-        public static event System.Action<int> Hit;
         // Later rounds make every mouse faster; RoundReferee sets it when a round starts.
         public static float SpeedScale = 1f;
 
@@ -120,7 +120,7 @@ namespace SnowGame
                     if (timer <= 0f && pile.Delivered < pile.Count)
                     {
                         route = Random.Range(0, 8);
-                        burrow = room.ChooseBurrow(pile, route, out target);
+                        burrow = room.ChooseBurrow(pile, this, out target);
                         if (burrow) Emerge();
                         else timer = 0.5f;
                     }
@@ -150,7 +150,7 @@ namespace SnowGame
         {
             entrance = burrow.Entrance(room);
             dodgeAvailable = Random.value < dodgeChance;
-            approachVia = FlankCell(entrance, target.State.Cell);
+            seenLayout = pile.LayoutVersion;
             cell = next = entrance;
             heading = Vector3Int.zero;
             routeRetryAt = 0f;
@@ -163,23 +163,19 @@ namespace SnowGame
             if (squeak) audioSource.PlayOneShot(squeak, 0.55f);
         }
 
-        // Choose at most one bend for the whole raid. Carriers always take a route home.
-        private Vector3Int? FlankCell(Vector3Int start, Vector3Int goal)
+        private void ReadDanger()
         {
-            var span = goal - start;
-            if ((route & 1) == 0 || Mathf.Abs(span.x) + Mathf.Abs(span.y) < 5) return null;
-            var middle = new Vector3Int((start.x + goal.x) / 2, (start.y + goal.y) / 2, 0);
-            var side = Mathf.Abs(span.x) >= Mathf.Abs(span.y) ? Vector3Int.up : Vector3Int.right;
-            if ((route & 2) == 0) side = -side;
-            for (int i = 0; i < 2; i++, side = -side)
+            danger.Clear();
+            var hero = room.Player;
+            if (!hero) return;
+            var at = room.CellAt(hero.transform.position);
+            danger.Add(at);
+            for (int i = 1; i <= dangerRange + 1; i++)
             {
-                var cell = middle + 2 * side;
-                if (cell != start && cell != goal && room.IsOpen(cell) &&
-                    room.Routes.NextStep(start, Vector3Int.zero, cell, route) != Vector3Int.zero &&
-                    room.Routes.NextStep(cell, Vector3Int.zero, goal, route, true) != Vector3Int.zero)
-                    return cell;
+                var tile = at + hero.FacingDirection * i;
+                if (!room.IsOpen(tile)) break;
+                danger.Add(tile);
             }
-            return null;
         }
 
         private void Walk(float distance)
@@ -195,15 +191,11 @@ namespace SnowGame
             {
                 if (cell == next)
                 {
-                    if (State == Phase.Approaching)
+                    if (State == Phase.Approaching && pile.OtherGiftAt(cell) is RoomGift here) target = here;
+                    if (State == Phase.Approaching && (!target || !target.State.OnFloor || seenLayout != pile.LayoutVersion))
                     {
-                        var dropped = pile.DroppedAt(cell);
-                        if (dropped) target = dropped;
-                    }
-                    if (State == Phase.Approaching && (!target || !target.State.OnFloor))
-                    {
-                        approachVia = null;
-                        target = pile.ChooseTarget(cell, route);
+                        target = pile.ChooseTarget(cell, heading, this);
+                        seenLayout = pile.LayoutVersion;
                         if (!target) State = Phase.Retreating;
                     }
                     bool approaching = State == Phase.Approaching;
@@ -228,18 +220,16 @@ namespace SnowGame
                         }
                         return;
                     }
-                    if (approachVia == cell) approachVia = null;
-                    var direction = Dodge(destination);
-                    if (direction == Vector3Int.zero && approaching && approachVia.HasValue)
+                    ReadDanger();
+                    var direction = room.Routes.StepAroundDanger(cell, heading, destination, route, approaching, danger);
+                    if (direction != Vector3Int.zero && danger.Contains(cell + direction))
                     {
-                        direction = room.Routes.NextStep(cell, heading, approachVia.Value, route);
-                        if (direction == Vector3Int.zero) approachVia = null;
+                        var sidestep = Dodge(destination);
+                        if (sidestep != Vector3Int.zero) direction = sidestep;
                     }
                     if (direction == Vector3Int.zero)
-                        direction = room.Routes.NextStep(cell, heading, destination, route, approaching);
-                    if (direction == Vector3Int.zero)
                     {
-                        if (approaching) target = pile.ChooseTarget(cell, route);
+                        if (approaching) target = pile.ChooseTarget(cell, heading, this);
                         else
                         {
                             var escape = room.FindEscape(cell, heading, burrow, route);
@@ -318,9 +308,7 @@ namespace SnowGame
         {
             if (State == Phase.InHole || State == Phase.Emerging || State == Phase.Stunned || OccupiedCell != impact)
                 return false;
-            int points = role == Role.King ? (rolling ? 50 : 15) : carried ? 25 : role == Role.Torch ? 20 : 10;
             DropCargo(impact);
-            approachVia = null;
             target = null;
             if (role == Role.King)
             {
@@ -336,7 +324,6 @@ namespace SnowGame
                 HideInHole();
                 if (hitSound) audioSource.PlayOneShot(hitSound, 0.65f);
             }
-            Hit?.Invoke(points);
             return true;
         }
 

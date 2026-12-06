@@ -83,7 +83,14 @@ namespace SnowGame
             AddSnow(amountPerTile);
         }
 
-        internal bool AddSnow(int amount)
+        internal bool IsBare(Vector3Int cell) => !surface.HasTile(cell);
+
+        internal void LandSnow(Vector3Int cell)
+        {
+            if (IsBare(cell)) surface.SetTile(cell, collectibleTiles[0]);
+        }
+
+        private bool AddSnow(int amount)
         {
             if (Amount >= capacity) return false;
             Amount += Mathf.Min(amount, capacity - Amount);

@@ -29,7 +29,7 @@ namespace SnowGame
         internal GridMovement Player => player;
         internal Vector3Int CellAt(Vector3 point) => GetComponent<Tilemap>().WorldToCell(point);
 
-        internal MouseBurrow ChooseBurrow(GiftPile pile, int route, out RoomGift target)
+        internal MouseBurrow ChooseBurrow(GiftPile pile, MouseRaider requester, out RoomGift target)
         {
             target = null;
             int count = burrows.Length;
@@ -40,7 +40,7 @@ namespace SnowGame
                 int index = (first + i) % count;
                 var hole = burrows[index];
                 if (!hole || !hole.isActiveAndEnabled || !IsOpen(hole.Entrance(this))) continue;
-                target = pile.ChooseTarget(hole.Entrance(this), route, true);
+                target = pile.ChooseTarget(hole.Entrance(this), Vector3Int.zero, requester);
                 if (!target) continue;
                 lastBurrow = index;
                 return hole;
@@ -94,7 +94,7 @@ namespace SnowGame
             for (int i = 0; i < count; i++)
                 mice[i].JoinWave(0.9f * i, roundAge);
             wave++;
-            nextWave = roundAge + (level == 0 ? 15f : level == 1 ? 14f : 13f);
+            nextWave = roundAge + (level == 1 ? 14f : 15f);
         }
 
         internal bool IsReserved(Vector3Int cell)
@@ -131,10 +131,10 @@ namespace SnowGame
         internal void Register(MouseRaider mouse) => mice.Add(mouse);
         internal void Unregister(MouseRaider mouse) => mice.Remove(mouse);
 
-        internal bool IsBeingChased(RoomGift gift)
+        internal bool IsBeingChased(RoomGift gift, MouseRaider requester = null)
         {
             foreach (var mouse in mice)
-                if (mouse.Pursues(gift)) return true;
+                if (mouse != requester && mouse.Pursues(gift)) return true;
             return false;
         }
 

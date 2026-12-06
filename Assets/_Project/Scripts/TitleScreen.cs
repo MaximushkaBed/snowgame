@@ -19,7 +19,7 @@ namespace SnowGame
         private Page page;
         private int selected;
         private Texture2D picture, shade, panel, panelLocked, frame, star, nutcracker, king, gift, pathOn, pathOff;
-        private GUIStyle titleStyle, hintStyle, buttonStyle, nameStyle, smallStyle, wonStyle, scoreStyle;
+        private GUIStyle titleStyle, hintStyle, buttonStyle, nameStyle, smallStyle;
 
         public static bool IsOpen => instance;
 
@@ -137,7 +137,7 @@ namespace SnowGame
         private void DrawMap(float width)
         {
             GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), shade);
-            DrawScore(width);
+            GUI.Label(new Rect(0, 110, width, 44), Localization.Get("choose_room", "Выбери комнату"), titleStyle);
 
             // The path between rounds: gold up to the newest open round, grey after it.
             for (int i = 0; i < RoundProgress.Count - 1; i++)
@@ -152,28 +152,6 @@ namespace SnowGame
             if (Sfx.Button(new Rect(bx + 220, 446, 200, 40), Localization.Get("btn_back", "Назад"), buttonStyle))
                 page = Page.Title;
             GUI.Label(new Rect(0, 496, width, 30), Localization.Get("map_controls", "← → — выбор   ·   Enter — начать   ·   Esc — назад"), hintStyle);
-        }
-
-        // Total score over all played rounds: Nutcracker on the left, Mouse King on the right.
-        private void DrawScore(float width)
-        {
-            int player = RoundProgress.TotalPlayer, kingTotal = RoundProgress.TotalKing;
-            float cx = width / 2;
-            GUI.Label(new Rect(0, 14, width, 24), Localization.Get("map_score_title", "Общий счёт с Мышиным королём"), nameStyle);
-            if (nutcracker) GUI.DrawTexture(new Rect(cx - 190, 40, 48, 48), nutcracker);
-            if (king) GUI.DrawTexture(new Rect(cx + 142, 40, 48, 48), king);
-
-            var lead = new Color(0.94f, 0.75f, 0.24f);
-            var behind = new Color(0.8f, 0.85f, 0.95f);
-            scoreStyle.normal.textColor = player >= kingTotal ? lead : behind;
-            GUI.Label(new Rect(cx - 140, 42, 110, 44), player.ToString(), scoreStyle);
-            GUI.Label(new Rect(cx - 30, 42, 60, 44), ":", titleStyle);
-            scoreStyle.normal.textColor = kingTotal > player ? lead : behind;
-            GUI.Label(new Rect(cx + 30, 42, 110, 44), kingTotal.ToString(), scoreStyle);
-            GUI.Label(new Rect(0, 90, width, 20),
-                player > kingTotal ? Localization.Get("map_score_ahead", "Щелкунчик впереди")
-                : player < kingTotal ? Localization.Get("map_score_behind", "Король впереди — обгони его!")
-                : Localization.Get("map_score_even", "Пока ничья"), smallStyle);
         }
 
         private static void DrawPath(Rect from, Rect to, Texture2D dot)
@@ -227,13 +205,7 @@ namespace SnowGame
                     }
                     GUI.color = old;
                 }
-                // Round result: Nutcracker : King, gold when the Nutcracker won.
-                if (RoundProgress.WasPlayed(round))
-                {
-                    var style = RoundProgress.Won(round) ? wonStyle : smallStyle;
-                    GUI.Label(new Rect(box.x, box.y + 92, box.width, 18),
-                        RoundProgress.PlayerScore(round) + " : " + RoundProgress.KingScore(round), style);
-                }
+
             }
 
             // The Nutcracker stands above the round that will start.
@@ -262,9 +234,6 @@ namespace SnowGame
             hintStyle.normal.textColor = new Color(0.8f, 0.85f, 0.95f);
             nameStyle = new GUIStyle(titleStyle) { fontSize = 15 };
             smallStyle = new GUIStyle(hintStyle) { fontSize = 12 };
-            wonStyle = new GUIStyle(smallStyle) { fontStyle = FontStyle.Bold };
-            wonStyle.normal.textColor = new Color(0.94f, 0.75f, 0.24f);
-            scoreStyle = new GUIStyle(titleStyle) { fontSize = 36 };
             buttonStyle = PauseMenu.RedButton();
         }
 

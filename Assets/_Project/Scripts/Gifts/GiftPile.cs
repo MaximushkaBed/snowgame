@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SnowGame
@@ -22,25 +23,28 @@ namespace SnowGame
             foreach (var gift in stock) gift.Initialize(room);
         }
 
-        internal RoomGift ChooseTarget(Vector3Int start, int route, bool emerging = false)
+        private readonly Dictionary<Vector3Int, int> distances = new();
+        internal int LayoutVersion { get; private set; }
+
+        internal RoomGift ChooseTarget(Vector3Int start, Vector3Int heading, MouseRaider requester)
         {
+            room.Routes.MeasureFrom(start, heading, distances);
             RoomGift best = null;
-            float bestScore = float.MaxValue;
+            int shortest = int.MaxValue;
             bool bestChased = false;
+            int ties = 0;
             foreach (var gift in stock)
             {
-                if (!gift.State.OnFloor) continue;
-                var target = gift.State.Cell;
-                float distance = Vector3Int.Distance(start, target);
-                // At an entrance, prefer a raid the defender has time to intercept.
-                float score = distance + UnityEngine.Random.Range(0f, 5f);
-                if (emerging && distance < 3f) score += 32f;
-                bool chased = room.IsBeingChased(gift);
-                if (best && (chased != bestChased ? chased : score >= bestScore)) continue;
-                if (!room.IsOpen(target)) continue;
-                if (start != target && room.Routes.NextStep(start, Vector3Int.zero, target, route, true) == Vector3Int.zero) continue;
+                if (!gift.State.OnFloor || !distances.TryGetValue(gift.State.Cell, out int steps) || steps > shortest) continue;
+                bool chased = room.IsBeingChased(gift, requester);
+                if (steps == shortest)
+                {
+                    if (chased && !bestChased) continue;
+                    if (chased == bestChased && UnityEngine.Random.Range(0, ++ties) != 0) continue;
+                }
+                if (steps < shortest || chased != bestChased) ties = 1;
                 best = gift;
-                bestScore = score;
+                shortest = steps;
                 bestChased = chased;
             }
             return best;
@@ -71,6 +75,7 @@ namespace SnowGame
         internal bool TryLift(RoomGift gift, Transform who, Vector3Int cell, bool player, Vector3? carryOffset = null)
         {
             if (!gift || !gift.Lift(who, cell, player, carryOffset)) return false;
+            LayoutVersion++;
             Changed?.Invoke();
             return true;
         }
@@ -105,6 +110,7 @@ namespace SnowGame
         private void Placed(RoomGift gift)
         {
             gift.PutOnFloor(room);
+            LayoutVersion++;
             Changed?.Invoke();
         }
     }
