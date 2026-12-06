@@ -68,7 +68,7 @@ namespace SnowGame
             while (travelled >= nextBoundary)
             {
                 Vector3Int next = cell + direction;
-                if (!floor.HasTile(next) || blocks.HasTile(next))
+                if (mice ? !mice.IsOpen(next) : !floor.HasTile(next) || blocks.HasTile(next))
                 {
                     transform.position = origin + cellStep * nextBoundary;
                     Burst(splat);

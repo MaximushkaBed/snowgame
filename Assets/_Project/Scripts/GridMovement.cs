@@ -37,6 +37,7 @@ namespace SnowGame
         public bool IsWalking => walking;
         public Vector3Int SlideTargetCell => slide.TargetCell;
 
+        private MouseRoom room;
         private PlayerInput input;
         private SpriteRenderer character;
         private AudioSource audioSource;
@@ -55,6 +56,7 @@ namespace SnowGame
 
         private void Awake()
         {
+            if (floor) floor.TryGetComponent(out room);
             input = GetComponent<PlayerInput>();
             character = GetComponent<SpriteRenderer>();
             audioSource = GetComponent<AudioSource>();
@@ -161,7 +163,7 @@ namespace SnowGame
 
         private bool CanEnter(Vector3Int cell)
         {
-            return floor.HasTile(cell) && !snowBlocks.HasTile(cell);
+            return room ? room.IsOpen(cell) : floor.HasTile(cell) && !snowBlocks.HasTile(cell);
         }
 
         private Vector3 PositionInNextCell(Vector3Int current, Vector3Int next)

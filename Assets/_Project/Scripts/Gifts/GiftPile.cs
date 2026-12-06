@@ -5,35 +5,80 @@ namespace SnowGame
 {
     public sealed class GiftPile : MonoBehaviour
     {
-        public enum Location { AtTree, Carried, Stolen }
-
-        [SerializeField] private Sprite[] gifts;
-        private Location[] locations;
-        public int Count => gifts.Length;
+        [SerializeField] private MouseRoom room;
+        [SerializeField] private RoomGift[] stock;
+        [SerializeField] private Vector3Int returnCell;
+        [SerializeField] private Vector3Int[] rescuePlaces;
+        public int Count => stock.Length;
         public int Delivered { get; private set; }
         public event Action Changed;
+        public Sprite Icon(int id) => stock[id].Icon;
+        public GiftLocation Status(int id) => stock[id].State.Location;
+        internal Vector3Int ReturnCell => returnCell;
 
-        private void Awake() => locations = new Location[Count];
-
-        public Sprite Icon(int id) => gifts[id];
-        public Location Status(int id) => locations[id];
-
-        internal int TakeGift()
+        private void Awake()
         {
-            int id = Array.IndexOf(locations, Location.AtTree);
-            if (id >= 0)
-            {
-                locations[id] = Location.Carried;
-                Changed?.Invoke();
-            }
-            return id;
+            foreach (var gift in stock) gift.Initialize(room);
         }
 
-        internal void FinishCarry(int id, bool delivered)
+        internal RoomGift ChooseTarget(Vector3Int start, int route, bool emerging = false)
         {
-            if (locations[id] != Location.Carried) return;
-            locations[id] = delivered ? Location.Stolen : Location.AtTree;
-            if (delivered) Delivered++;
+            RoomGift best = null;
+            float bestScore = float.MaxValue;
+            foreach (var gift in stock)
+            {
+                if (!gift.State.OnFloor) continue;
+                var target = gift.State.Cell;
+                float distance = Vector3Int.Distance(start, target);
+                // At an entrance, prefer a raid the defender has time to intercept.
+                float score = distance + UnityEngine.Random.Range(0f, 5f);
+                if (emerging && distance < 3f) score += 32f;
+                if (score >= bestScore || !room.IsOpen(target)) continue;
+                if (start != target && room.Routes.NextStep(start, Vector3Int.zero, target, route, true) == Vector3Int.zero) continue;
+                best = gift;
+                bestScore = score;
+            }
+            return best;
+        }
+
+        internal RoomGift DroppedAt(Vector3Int cell) =>
+            Array.Find(stock, gift => gift.State.Location == GiftLocation.Dropped && gift.State.Cell == cell);
+
+        internal bool TryLift(RoomGift gift, Transform who, Vector3Int cell, bool player)
+        {
+            if (!gift || !gift.Lift(who, cell, player)) return false;
+            Changed?.Invoke();
+            return true;
+        }
+
+        internal void Drop(RoomGift gift, Transform who, Vector3Int cell)
+        {
+            if (gift && gift.State.TryDrop(who, cell)) Placed(gift);
+        }
+
+        internal void Deliver(RoomGift gift, Transform who, Vector3Int exit)
+        {
+            if (!gift || !gift.State.TrySteal(who, exit)) return;
+            Delivered++;
+            Placed(gift);
+        }
+
+        internal void Rescue(RoomGift gift, Transform who)
+        {
+            if (!gift) return;
+            foreach (var place in rescuePlaces)
+            {
+                if (!room.IsOpen(place) || Array.Exists(stock, box => box.State.OnFloor && box.State.Cell == place)) continue;
+                if (gift.State.TryReturn(who, place)) Placed(gift);
+                return;
+            }
+            // If all the marked spaces have loose boxes, keep the rescued box reachable at the drop-off.
+            if (gift.State.TryReturn(who, returnCell)) Placed(gift);
+        }
+
+        private void Placed(RoomGift gift)
+        {
+            gift.PutOnFloor(room);
             Changed?.Invoke();
         }
     }
