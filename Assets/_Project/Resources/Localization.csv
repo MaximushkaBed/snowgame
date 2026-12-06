@@ -94,3 +94,9 @@ hud_wins;Победы: {0} : {1};Wins: {0} : {1};Жеңістер: {0} : {1}
 hint_king;Король сам выходит за подарками. Снежок оглушает его, и он роняет подарок: +15, с подарком +25.;The King comes for the gifts himself. A snowball stuns him and he drops the gift: +15, with a gift +25.;Патшаның өзі сыйлыққа шығады. Қар кесегі оны есеңгіретеді, ол сыйлықты түсіреді: +15, сыйлықпен +25.
 hint_king_rage;За 30 секунд до конца король приходит в ярость и бегает быстрее.;30 seconds before the end the King flies into a rage and runs faster.;Соңына 30 секунд қалғанда патша ашуланып, жылдамырақ жүгіреді.
 king_rage;Король в ярости!;The King is furious!;Патша ашулы!
+final_win_title;Победа!;Victory!;Жеңіс!
+final_win_text;Мышиный король бежал, подарки спасены. Вера Мари разрушила злые чары — ты снова прекрасный принц!;The Mouse King has fled and the gifts are safe. Marie's faith broke the evil spell — you are a handsome prince again!;Тышқан патша қашып кетті, сыйлықтар аман. Маридің сенімі зұлым сиқырды бұзды — сен қайтадан сұлу ханзадасың!
+final_lose_title;Мышиный король победил;The Mouse King wins;Тышқан патша жеңді
+final_lose_text;Подарки унесены в норы, а злые чары остались — ты так и остался деревянным Щелкунчиком. Но Мари всё ещё верит в тебя!;The gifts are gone into the mouse holes and the spell still holds — you remain a wooden Nutcracker. But Marie still believes in you!;Сыйлықтар інге кетті, сиқыр бұзылмады — сен ағаш Шелкунчик болып қалдың. Бірақ Мари саған әлі сенеді!
+final_score;Победы {0} : {1}   ·   Очки {2} : {3};Wins {0} : {1}   ·   Points {2} : {3};Жеңіс {0} : {1}   ·   Ұпай {2} : {3}
+btn_new_game;Новая игра;New game;Жаңа ойын

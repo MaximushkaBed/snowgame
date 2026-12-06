@@ -36,8 +36,8 @@ namespace SnowGame
         private MouseRaider mouseKing;
         private bool enraged;
         private float rageBannerUntil;
-        private GUIStyle hudStyle, titleStyle, textStyle, hintStyle, footStyle, bigStyle, buttonStyle;
-        private Texture2D shade, panel, strip, star;
+        private GUIStyle hudStyle, titleStyle, textStyle, hintStyle, footStyle, bigStyle, buttonStyle, finalTitleStyle, storyStyle;
+        private Texture2D shade, panel, strip, star, fadeUp, victoryPicture, defeatPicture;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -57,6 +57,9 @@ namespace SnowGame
             strip = Solid(new Color(0.05f, 0.07f, 0.14f, 0.6f));
             star = Resources.Load<Texture2D>("UI/map_star");
             if (star) star.filterMode = FilterMode.Point;
+            fadeUp = FadeUp();
+            victoryPicture = Resources.Load<Texture2D>("UI/final_victory"); // paintings: smooth, not pixel
+            defeatPicture = Resources.Load<Texture2D>("UI/final_defeat");
         }
 
         private void OnEnable()
@@ -142,7 +145,10 @@ namespace SnowGame
                     break;
                 case RoundPhase.Result:
                     UpdateResultSounds();
-                    if (enter) Play(result.PlayerWon && !RoundProgress.IsFinal(round) ? round + 1 : round);
+                    if (!enter) break;
+                    // After the final: a victory starts a new game, a defeat replays the final.
+                    if (RoundProgress.IsFinal(round) && result.PlayerWon) NewGame();
+                    else Play(result.PlayerWon ? round + 1 : round);
                     break;
             }
         }
@@ -222,7 +228,7 @@ namespace SnowGame
                 bool final = RoundProgress.IsFinal(round);
                 Sfx.Play(final ? (result.PlayerWon ? "victory" : "defeat") : (result.PlayerWon ? "round_win" : "round_lose"));
             }
-            if (starsSounded < result.Stars && InPhase >= StarTime(starsSounded))
+            if (!RoundProgress.IsFinal(round) && starsSounded < result.Stars && InPhase >= StarTime(starsSounded))
             {
                 Sfx.Play("star_get");
                 starsSounded++;
@@ -376,8 +382,78 @@ namespace SnowGame
         private static string WinsText() => string.Format(Localization.Get("hud_wins", "Победы: {0} : {1}"),
             RoundProgress.PlayerWins, RoundProgress.KingWins);
 
+        // The end of the whole game after the final: a full-screen picture of the victory or the defeat,
+        // the story told over it, the score of the game and the way back.
+        private void DrawFinal(float width)
+        {
+            bool won = result.PlayerWon;
+            var picture = won ? victoryPicture : defeatPicture;
+            if (picture) GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), picture, ScaleMode.ScaleAndCrop);
+            else GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), shade);
+
+            // The picture fades in, then a dark band rises from the bottom to carry the text.
+            float shown = Mathf.Clamp01(InPhase / 0.8f);
+            var old = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, shown);
+            GUI.DrawTexture(new Rect(0, 230, width, ReferenceHeight - 230), fadeUp);
+
+            string title = won ? Localization.Get("final_win_title", "Победа!")
+                : Localization.Get("final_lose_title", "Мышиный король победил");
+            string story = won
+                ? Localization.Get("final_win_text", "Мышиный король бежал, подарки спасены. Вера Мари разрушила злые чары — ты снова прекрасный принц!")
+                : Localization.Get("final_lose_text", "Подарки унесены в норы, а злые чары остались — ты так и остался деревянным Щелкунчиком. Но Мари всё ещё верит в тебя!");
+            finalTitleStyle.normal.textColor = won ? new Color(0.98f, 0.8f, 0.3f) : new Color(0.75f, 0.82f, 1f);
+
+            float x = (width - 660) / 2;
+            Shadowed(new Rect(x, 336, 660, 50), title, finalTitleStyle);
+            Shadowed(new Rect(x, 386, 660, 48), story, storyStyle);
+            Shadowed(new Rect(x, 434, 660, 22), string.Format(Localization.Get("final_score", "Победы {0} : {1}   ·   Очки {2} : {3}"),
+                RoundProgress.PlayerWins, RoundProgress.KingWins, RoundProgress.TotalPlayer, RoundProgress.TotalKing), footStyle);
+            GUI.color = old;
+            if (shown < 1f) return;
+
+            float bx = width / 2 - 210, y = 468;
+            if (won)
+            {
+                if (Sfx.Button(new Rect(bx, y, 200, 42), Localization.Get("btn_new_game", "Новая игра"), buttonStyle))
+                    NewGame();
+            }
+            else if (Sfx.Button(new Rect(bx, y, 200, 42), Localization.Get("btn_retry", "Ещё раз"), buttonStyle))
+                Play(round);
+            if (Sfx.Button(new Rect(bx + 220, y, 200, 42), Localization.Get("btn_menu", "В меню"), buttonStyle))
+                OpenTitle();
+        }
+
+        private static void Shadowed(Rect rect, string text, GUIStyle style)
+        {
+            var color = style.normal.textColor;
+            style.normal.textColor = new Color(0f, 0f, 0f, 0.8f * GUI.color.a);
+            GUI.Label(new Rect(rect.x + 2, rect.y + 2, rect.width, rect.height), text, style);
+            style.normal.textColor = color;
+            GUI.Label(rect, text, style);
+        }
+
+        // After the King is beaten the game starts over from the first room with a clean score.
+        private void NewGame()
+        {
+            RoundProgress.ResetAll();
+            Play(0);
+        }
+
+        private void OpenTitle()
+        {
+            if (pile) pile.Changed -= OnGiftsChanged;
+            pile = null;
+            TitleScreen.OpenTitle();
+        }
+
         private void DrawResult(float width)
         {
+            if (RoundProgress.IsFinal(round))
+            {
+                DrawFinal(width);
+                return;
+            }
             GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), shade);
             var box = new Rect((width - 360) / 2, 100, 360, 340);
             GUI.DrawTexture(box, panel);
@@ -442,6 +518,22 @@ namespace SnowGame
             bigStyle = new GUIStyle(GUI.skin.label) { fontSize = 72, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             bigStyle.normal.textColor = Color.white;
             buttonStyle = PauseMenu.RedButton();
+            finalTitleStyle = new GUIStyle(titleStyle) { fontSize = 38 };
+            storyStyle = new GUIStyle(textStyle) { fontSize = 16 };
+        }
+
+        // Transparent at the top, dark at the bottom: the band under the text of the final screen.
+        private static Texture2D FadeUp()
+        {
+            var texture = new Texture2D(1, 64) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < 64; y++)
+            {
+                float t = y / 63f; // row 0 is the bottom
+                float fade = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1f, t)); // solid below, fades out in the top part
+                texture.SetPixel(0, y, new Color(0.03f, 0.04f, 0.1f, Mathf.Lerp(0.88f, 0f, fade)));
+            }
+            texture.Apply();
+            return texture;
         }
 
         private static Texture2D Solid(Color color)

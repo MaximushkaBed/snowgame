@@ -29,6 +29,9 @@ namespace SnowGame
         // Called from the pause menu and from the end of a round.
         public static void OpenMap() => Open(Page.Map);
 
+        // Called from the end screen after the final.
+        public static void OpenTitle() => Open(Page.Title);
+
         private static void Open(Page start)
         {
             if (instance) return;
