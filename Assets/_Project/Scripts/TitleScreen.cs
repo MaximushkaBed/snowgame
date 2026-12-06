@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 namespace SnowGame
 {
@@ -15,7 +14,6 @@ namespace SnowGame
 
         private enum Page { Title, Map }
 
-        private static bool shown;
         private static TitleScreen instance;
 
         private Page page;
@@ -26,12 +24,7 @@ namespace SnowGame
         public static bool IsOpen => instance;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void Create()
-        {
-            if (shown) return; // restarting a round reloads the scene, the title is not shown again
-            shown = true;
-            Open(Page.Title);
-        }
+        private static void Create() => Open(Page.Title);
 
         // Called from the pause menu and from the end of a round.
         public static void OpenMap() => Open(Page.Map);
@@ -41,6 +34,7 @@ namespace SnowGame
             if (instance) return;
             instance = new GameObject("TitleScreen").AddComponent<TitleScreen>();
             instance.page = start;
+            instance.selected = start == Page.Map ? RoundProgress.Current : RoundProgress.Opened - 1;
         }
 
         private void Awake()
@@ -56,9 +50,7 @@ namespace SnowGame
             frame = Solid(new Color(0.88f, 0.31f, 0.35f));
             pathOn = Solid(new Color(0.94f, 0.75f, 0.24f));
             pathOff = Solid(new Color(0.4f, 0.43f, 0.52f));
-            // From the pause menu stand on the round being played, at launch on the newest open one.
-            selected = PauseMenu.CameFromPause ? RoundProgress.Current : RoundProgress.Opened - 1;
-            Time.timeScale = 0f;
+            RoundSession.Flow.ShowMenu();
             MusicPlayer.Play(MusicPlayer.Menu);
         }
 
@@ -94,14 +86,12 @@ namespace SnowGame
         {
             RoundProgress.Current = round;
             Sfx.Play("ui_start");
-            Time.timeScale = 1f;
             MusicPlayer.Play(MusicPlayer.ForRound(round));
             instance = null;
             Destroy(gameObject);
             // The room is loaded fresh so the round starts from zero with the chosen round's rules.
             // Every round uses the current room for now; when rooms get their own scenes, load them here.
-            PauseMenu.CameFromPause = false;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            RoundSession.ReloadRoom();
         }
 
         private void OnGUI()

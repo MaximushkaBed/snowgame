@@ -21,12 +21,9 @@ namespace SnowGame
         private const int HitPoints = 10, RescuePoints = 25, StolenGiftPoints = 50;
         private const int RoundsWithHints = 3; // the first three rounds remind the controls
 
-        private enum Phase { Card, Countdown, Playing, Over }
-
         private static RoundReferee instance;
 
         private GiftPile pile;
-        private Phase phase;
         private int round, player, king, delivered;
         private RoundResult result;
         private int beeps, lastTick, starsSounded;
@@ -35,9 +32,6 @@ namespace SnowGame
         private GUIStyle hudStyle, titleStyle, textStyle, hintStyle, footStyle, bigStyle, buttonStyle;
         private Texture2D shade, panel, strip, star;
 
-        // True while the round card, the countdown or the result is on screen: the pause menu stays closed then.
-        public static bool HoldsScreen => instance && instance.pile && instance.phase != Phase.Playing;
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
         {
@@ -45,7 +39,6 @@ namespace SnowGame
             var host = new GameObject("RoundReferee");
             DontDestroyOnLoad(host);
             instance = host.AddComponent<RoundReferee>();
-            SceneManager.sceneLoaded += (_, _) => instance.Begin();
             instance.Begin();
         }
 
@@ -58,8 +51,21 @@ namespace SnowGame
             if (star) star.filterMode = FilterMode.Point;
         }
 
-        private void OnEnable() => MouseRaider.Hit += OnMouseHit;
-        private void OnDisable() => MouseRaider.Hit -= OnMouseHit;
+        private void OnEnable()
+        {
+            MouseRaider.Hit += OnMouseHit;
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            if (pile) pile.Changed += OnGiftsChanged;
+        }
+
+        private void OnDisable()
+        {
+            MouseRaider.Hit -= OnMouseHit;
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            if (pile) pile.Changed -= OnGiftsChanged;
+        }
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode) => Begin();
 
         // A new room was loaded: the round chosen on the map starts from zero with its card.
         private void Begin()
@@ -74,27 +80,19 @@ namespace SnowGame
             allStolen = false;
             MouseRaider.SpeedScale = 1f + 0.1f * round; // round 10 mice run almost twice as fast
             MusicPlayer.SetTempo(1f);
-            SetPhase(Phase.Card);
-            // The room waits behind the card. While the start screen is open it keeps time frozen itself.
-            if (pile && !TitleScreen.IsOpen) Time.timeScale = 0f;
-        }
-
-        private void SetPhase(Phase value)
-        {
-            phase = value;
-            phaseStarted = Time.unscaledTime;
+            RoundSession.Flow.RoomLoaded(pile, TitleScreen.IsOpen);
         }
 
         private float InPhase => Time.unscaledTime - phaseStarted;
 
         private void OnMouseHit(bool hadGift)
         {
-            if (phase == Phase.Playing) player += hadGift ? RescuePoints : HitPoints;
+            if (RoundSession.Flow.RunsGameplay) player += hadGift ? RescuePoints : HitPoints;
         }
 
         private void OnGiftsChanged()
         {
-            if (phase != Phase.Playing || !pile) return;
+            if (!RoundSession.Flow.RunsGameplay || !pile) return;
             king += (pile.Delivered - delivered) * StolenGiftPoints;
             delivered = pile.Delivered;
             if (delivered >= pile.Count)
@@ -107,22 +105,22 @@ namespace SnowGame
 
         private void Update()
         {
-            if (!pile || TitleScreen.IsOpen) return;
+            if (!pile) return;
             var keyboard = Keyboard.current;
             bool enter = keyboard != null && keyboard.enterKey.wasPressedThisFrame;
 
-            switch (phase)
+            switch (RoundSession.Flow.Phase)
             {
-                case Phase.Card:
+                case RoundPhase.Card:
                     if (enter) StartCountdown();
                     break;
-                case Phase.Countdown:
+                case RoundPhase.Countdown:
                     UpdateCountdown();
                     break;
-                case Phase.Playing:
+                case RoundPhase.Playing:
                     UpdatePlaying();
                     break;
-                case Phase.Over:
+                case RoundPhase.Result:
                     UpdateResultSounds();
                     if (enter) Play(result.PlayerWon && !RoundProgress.IsFinal(round) ? round + 1 : round);
                     break;
@@ -131,7 +129,8 @@ namespace SnowGame
 
         private void StartCountdown()
         {
-            SetPhase(Phase.Countdown);
+            RoundSession.Flow.StartCountdown();
+            phaseStarted = Time.unscaledTime;
             beeps = 0;
         }
 
@@ -151,8 +150,7 @@ namespace SnowGame
             Sfx.Play("countdown_go");
             goUntil = Time.unscaledTime + GoSeconds;
             lastTick = int.MaxValue;
-            SetPhase(Phase.Playing);
-            Time.timeScale = 1f;
+            RoundSession.Flow.FinishCountdown();
         }
 
         private void UpdatePlaying()
@@ -181,14 +179,12 @@ namespace SnowGame
             timeLeft = Mathf.Max(0f, timeLeft);
             result = new RoundResult(player, king, pile.Count, pile.Delivered);
             RoundProgress.Finish(round, result.PlayerScore, result.KingScore, result.Stars);
-            SetPhase(Phase.Over);
+            RoundSession.Flow.FinishRound();
+            phaseStarted = Time.unscaledTime;
             starsSounded = 0;
             resultSounded = false;
 
-            Time.timeScale = 0f;
-            AudioListener.pause = true;
             MusicPlayer.SetTempo(1f);
-            MusicPlayer.SetPaused(true);
         }
 
         // After the whistle: the win or loss jingle, then the stars ring one by one.
@@ -213,42 +209,33 @@ namespace SnowGame
         private void Play(int next)
         {
             RoundProgress.Current = next;
-            Resume();
             MusicPlayer.Play(MusicPlayer.ForRound(next));
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            RoundSession.ReloadRoom();
         }
 
         private void OpenMap()
         {
-            Resume();
             // Nothing to count until a round is picked and the room reloads.
             if (pile) pile.Changed -= OnGiftsChanged;
             pile = null;
-            PauseMenu.CameFromPause = true; // the map then reloads the room for the chosen round
             TitleScreen.OpenMap();
-        }
-
-        private static void Resume()
-        {
-            Time.timeScale = 1f;
-            AudioListener.pause = false;
-            MusicPlayer.SetPaused(false);
         }
 
         private void OnGUI()
         {
-            if (!pile || TitleScreen.IsOpen) return;
+            if (!pile || RoundSession.Flow.Phase == RoundPhase.Menu || RoundSession.Flow.Phase == RoundPhase.Loading) return;
             EnsureStyles();
             float scale = Screen.height / ReferenceHeight;
             float width = Screen.width / scale;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
 
-            switch (phase)
+            switch (RoundSession.Flow.Phase)
             {
-                case Phase.Card: DrawCard(width); break;
-                case Phase.Countdown: DrawCountdown(width); break;
-                case Phase.Playing: DrawHud(width); break;
-                case Phase.Over: DrawResult(width); break;
+                case RoundPhase.Card: DrawCard(width); break;
+                case RoundPhase.Countdown: DrawCountdown(width); break;
+                case RoundPhase.Paused:
+                case RoundPhase.Playing: DrawHud(width); break;
+                case RoundPhase.Result: DrawResult(width); break;
             }
         }
 

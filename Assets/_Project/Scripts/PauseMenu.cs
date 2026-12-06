@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 namespace SnowGame
 {
@@ -13,16 +12,12 @@ namespace SnowGame
 
         private static PauseMenu instance;
 
-        private bool paused;
         private GUIStyle titleStyle;
         private GUIStyle buttonStyle;
         private Texture2D shade;
         private Texture2D panel;
 
-        public static bool IsPaused => instance && instance.paused;
-
-        // True while the round map is open from the pause menu: starting a round then reloads the room.
-        public static bool CameFromPause;
+        public static bool IsPaused => RoundSession.Flow?.Phase == RoundPhase.Paused;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -41,31 +36,10 @@ namespace SnowGame
 
         private void Update()
         {
-            if (TitleScreen.IsOpen || RoundReferee.HoldsScreen) return; // these screens have their own buttons
             var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-                SetPaused(!paused);
-        }
-
-        private void SetPaused(bool value)
-        {
-            paused = value;
-            Time.timeScale = value ? 0f : 1f;
-            AudioListener.pause = value;
-            MusicPlayer.SetPaused(value);
-        }
-
-        private void Restart()
-        {
-            SetPaused(false);
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-        }
-
-        private void OpenMap()
-        {
-            SetPaused(false);
-            CameFromPause = true;
-            TitleScreen.OpenMap(); // freezes time again while the map is open
+            if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
+            if (IsPaused) RoundSession.Flow.Resume();
+            else RoundSession.Flow.Pause();
         }
 
         public static void QuitGame()
@@ -79,7 +53,7 @@ namespace SnowGame
 
         private void OnGUI()
         {
-            if (!paused) return;
+            if (!IsPaused) return;
             EnsureStyles();
 
             // Draw in the game's own 640x552 units and scale to the window.
@@ -94,11 +68,11 @@ namespace SnowGame
 
             float y = box.y + 80;
             if (Sfx.Button(new Rect(box.x + 30, y, 200, 40), Localization.Get("btn_continue", "Продолжить"), buttonStyle))
-                SetPaused(false);
+                RoundSession.Flow.Resume();
             if (Sfx.Button(new Rect(box.x + 30, y + 52, 200, 40), Localization.Get("btn_restart_round", "Начать раунд заново"), buttonStyle))
-                Restart();
+                RoundSession.ReloadRoom();
             if (Sfx.Button(new Rect(box.x + 30, y + 104, 200, 40), Localization.Get("btn_map", "Карта раундов"), buttonStyle))
-                OpenMap();
+                TitleScreen.OpenMap();
             if (Sfx.Button(new Rect(box.x + 30, y + 156, 200, 40), Localization.Get("btn_quit", "Выйти из игры"), buttonStyle))
                 QuitGame();
         }
