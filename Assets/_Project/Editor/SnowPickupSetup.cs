@@ -27,7 +27,7 @@ namespace SnowGame.Editor
             feedback.FindProperty("pickupSound").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Resources/SFX/snow_collect.wav");
             feedback.FindProperty("flake").objectReferenceValue =
-                hud.Find("Snowflake").GetComponent<SpriteRenderer>().sprite;
+                AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Sprites/ui/icon_snowflake.png");
             feedback.ApplyModifiedPropertiesWithoutUndo();
             CreateMeter(hud, collector);
         }
@@ -51,7 +51,7 @@ namespace SnowGame.Editor
             label.alignment = TextAlignmentOptions.Center;
             label.fontSize = 17;
             label.fontStyle = FontStyles.Bold;
-            label.text = "0/100";
+            label.text = "× 5";
             label.raycastTarget = false;
 
             var track = MakeRect("Track", rect, new Vector2(80, 6), new Vector2(0, -12)).gameObject.AddComponent<Image>();
@@ -75,7 +75,7 @@ namespace SnowGame.Editor
         internal static void ConfigureThrowHint(Transform hud, SnowballThrower thrower)
         {
             var meter = hud.GetComponentInChildren<SnowMeter>();
-            var hint = MakeRect("Throw Hint", meter.transform, new Vector2(184, 26), new Vector2(-190, 0))
+            var hint = MakeRect("Throw Hint", meter.transform, new Vector2(184, 26), new Vector2(0, -12))
                 .gameObject.AddComponent<TextMeshProUGUI>();
             hint.font = meter.transform.Find("Amount").GetComponent<TMP_Text>().font;
             hint.alignment = TextAlignmentOptions.Center;
@@ -84,7 +84,6 @@ namespace SnowGame.Editor
             hint.text = string.Empty;
             var settings = new SerializedObject(meter);
             settings.FindProperty("throwHint").objectReferenceValue = hint;
-            settings.FindProperty("thrower").objectReferenceValue = thrower;
             settings.ApplyModifiedPropertiesWithoutUndo();
         }
 

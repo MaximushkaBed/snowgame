@@ -1,142 +1,117 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SnowGame
 {
     public sealed class GiftPile : MonoBehaviour
     {
-        // Dropped: a hit mouse let go of the gift, and it lies on the floor where the mouse was hit.
-        // The Nutcracker takes it back under the tree by stepping on that cell; a mouse can pick it up again.
-        public enum Location { AtTree, Carried, Stolen, Dropped }
-
-        [SerializeField] private Sprite[] gifts;
-        private Location[] locations;
-        private Vector3Int[] dropCells;
-        private SpriteRenderer[] dropped;
-        private GridMovement nutcracker;
-        public int Count => gifts.Length;
+        [SerializeField] private MouseRoom room;
+        [SerializeField] private RoomGift[] stock;
+        [SerializeField] private Vector3Int returnCell;
+        [SerializeField] private Vector3Int[] rescuePlaces;
+        public int Count => stock.Length;
         public int Delivered { get; private set; }
         public event Action Changed;
+        internal event Action<RoomGift> Dropped;
+        public Sprite Icon(int id) => stock[id].Icon;
+        public GiftLocation Status(int id) => stock[id].State.Location;
+        internal Vector3Int ReturnCell => returnCell;
 
         private void Awake()
         {
-            locations = new Location[Count];
-            dropCells = new Vector3Int[Count];
-            dropped = new SpriteRenderer[Count];
+            foreach (var gift in stock) gift.Initialize(room);
         }
 
-        private void Start()
+        private readonly Dictionary<Vector3Int, int> distances = new();
+        internal int LayoutVersion { get; private set; }
+
+        internal RoomGift ChooseTarget(Vector3Int start, Vector3Int heading, MouseRaider requester)
         {
-            nutcracker = FindFirstObjectByType<GridMovement>();
-            if (nutcracker) nutcracker.EnteredCell += ReturnDroppedAt;
-        }
-
-        private void OnDestroy()
-        {
-            if (nutcracker) nutcracker.EnteredCell -= ReturnDroppedAt;
-        }
-
-        internal bool HasGiftAtTree => Array.IndexOf(locations, Location.AtTree) >= 0;
-
-        public Sprite Icon(int id) => gifts[id];
-        public Location Status(int id) => locations[id];
-
-        internal int TakeGift()
-        {
-            int id = Array.IndexOf(locations, Location.AtTree);
-            if (id >= 0)
+            room.Routes.MeasureFrom(start, heading, distances);
+            RoomGift best = null;
+            int shortest = int.MaxValue;
+            bool bestChased = false;
+            int ties = 0;
+            foreach (var gift in stock)
             {
-                locations[id] = Location.Carried;
-                Changed?.Invoke();
+                if (!gift.State.OnFloor || !distances.TryGetValue(gift.State.Cell, out int steps) || steps > shortest) continue;
+                bool chased = room.IsBeingChased(gift, requester);
+                if (steps == shortest)
+                {
+                    if (chased && !bestChased) continue;
+                    if (chased == bestChased && UnityEngine.Random.Range(0, ++ties) != 0) continue;
+                }
+                if (steps < shortest || chased != bestChased) ties = 1;
+                best = gift;
+                shortest = steps;
+                bestChased = chased;
             }
-            return id;
+            return best;
         }
 
-        internal void FinishCarry(int id, bool delivered)
+        internal RoomGift OtherGiftAt(Vector3Int cell) =>
+            Array.Find(stock, gift => gift.State.OnFloor && gift.State.Cell == cell);
+        internal bool HasGiftAt(Vector3Int cell) => OtherGiftAt(cell) != null;
+
+        internal RoomGift DroppedAt(Vector3Int cell) =>
+            Array.Find(stock, gift => gift.State.Location == GiftLocation.Dropped && gift.State.Cell == cell);
+
+        internal RoomGift ClosestDrop(Vector3Int cell)
         {
-            if (locations[id] != Location.Carried) return;
-            locations[id] = delivered ? Location.Stolen : Location.AtTree;
-            if (delivered) Delivered++;
+            RoomGift nearest = null;
+            int bestDistance = int.MaxValue;
+            foreach (var gift in stock)
+            {
+                if (gift.State.Location != GiftLocation.Dropped) continue;
+                int distance = (gift.State.Cell - cell).sqrMagnitude;
+                if (distance >= bestDistance) continue;
+                nearest = gift;
+                bestDistance = distance;
+            }
+            return nearest;
+        }
+
+        internal bool TryLift(RoomGift gift, Transform who, Vector3Int cell, bool player, Vector3? carryOffset = null)
+        {
+            if (!gift || !gift.Lift(who, cell, player, carryOffset)) return false;
+            LayoutVersion++;
             Changed?.Invoke();
+            return true;
         }
 
-        // A mouse was hit while carrying the gift: it falls on the cell where the mouse stood,
-        // drawn like the gift the mouse carried (same scale and sorting).
-        internal void DropAt(int id, Vector3Int cell, Vector3 position, SpriteRenderer look)
+        internal void Drop(RoomGift gift, Transform who, Vector3Int cell)
         {
-            if (locations[id] != Location.Carried) return;
-            locations[id] = Location.Dropped;
-            dropCells[id] = cell;
-            if (!dropped[id])
+            if (!gift || !gift.State.TryDrop(who, cell)) return;
+            Placed(gift);
+            Dropped?.Invoke(gift);
+        }
+
+        internal void Deliver(RoomGift gift, Transform who, Vector3Int exit)
+        {
+            if (!gift || !gift.State.TrySteal(who, exit)) return;
+            Delivered++;
+            Placed(gift);
+        }
+
+        internal void Rescue(RoomGift gift, Transform who)
+        {
+            if (!gift) return;
+            foreach (var place in rescuePlaces)
             {
-                dropped[id] = new GameObject("Dropped Gift").AddComponent<SpriteRenderer>();
-                dropped[id].transform.SetParent(transform, true);
+                if (!room.IsOpen(place) || Array.Exists(stock, box => box.State.OnFloor && box.State.Cell == place)) continue;
+                if (gift.State.TryReturn(who, place)) Placed(gift);
+                return;
             }
-            var gift = dropped[id];
-            gift.sprite = gifts[id];
-            gift.transform.position = position;
-            gift.transform.localScale = Vector3.one;
-            if (look)
-            {
-                var parentScale = transform.lossyScale;
-                var scale = look.transform.lossyScale;
-                gift.transform.localScale = new Vector3(scale.x / parentScale.x, scale.y / parentScale.y, 1f);
-                gift.sortingLayerID = look.sortingLayerID;
-                gift.sortingOrder = look.sortingOrder;
-            }
-            gift.enabled = true;
+            // If all the marked spaces have loose boxes, keep the rescued box reachable at the drop-off.
+            if (gift.State.TryReturn(who, returnCell)) Placed(gift);
+        }
+
+        private void Placed(RoomGift gift)
+        {
+            gift.PutOnFloor(room);
+            LayoutVersion++;
             Changed?.Invoke();
-        }
-
-        // The dropped gift nearest to a cell, among those a mouse can walk to; false when none lies on the floor.
-        internal bool NearestDropped(Vector3Int from, Func<Vector3Int, bool> reachable, out Vector3Int cell)
-        {
-            cell = from;
-            int best = int.MaxValue;
-            for (int id = 0; id < Count; id++)
-            {
-                if (locations[id] != Location.Dropped || !reachable(dropCells[id])) continue;
-                var offset = dropCells[id] - from;
-                int distance = Mathf.Abs(offset.x) + Mathf.Abs(offset.y);
-                if (distance >= best) continue;
-                best = distance;
-                cell = dropCells[id];
-            }
-            return best != int.MaxValue;
-        }
-
-        // A mouse picks up a gift lying on its cell; -1 when there is none there any more.
-        internal int TakeDroppedAt(Vector3Int cell)
-        {
-            int id = DroppedAt(cell);
-            if (id < 0) return -1;
-            locations[id] = Location.Carried;
-            dropped[id].enabled = false;
-            Changed?.Invoke();
-            return id;
-        }
-
-        // The Nutcracker steps on a dropped gift and it goes back under the tree.
-        private void ReturnDroppedAt(Vector3Int cell)
-        {
-            bool returned = false;
-            for (int id = DroppedAt(cell); id >= 0; id = DroppedAt(cell))
-            {
-                locations[id] = Location.AtTree;
-                dropped[id].enabled = false;
-                returned = true;
-            }
-            if (!returned) return;
-            Sfx.Play("star_get", 0.7f);
-            Changed?.Invoke();
-        }
-
-        private int DroppedAt(Vector3Int cell)
-        {
-            for (int id = 0; id < Count; id++)
-                if (locations[id] == Location.Dropped && dropCells[id] == cell)
-                    return id;
-            return -1;
         }
     }
 }

@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77d5d46785db5622aa0a457e70b21a2f, type: 3}
+  m_Name: glaze
+  m_EditorClassIdentifier: Assembly-CSharp::SnowGame.PaintedIceTile
+  m_Sprite: {fileID: 21300000, guid: 88539686dde85d4ba5da331464a39710, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Transform:
+    e00: 1
+    e01: 0
+    e02: 0
+    e03: 0
+    e10: 0
+    e11: 1
+    e12: 0
+    e13: 0
+    e20: 0
+    e21: 0
+    e22: 1
+    e23: 0
+    e30: 0
+    e31: 0
+    e32: 0
+    e33: 1
+  m_InstancedGameObject: {fileID: 0}
+  m_Flags: 1
+  m_ColliderType: 0
+  edges:
+  - {fileID: 21300000, guid: 88539686dde85d4ba5da331464a39710, type: 3}
+  - {fileID: 21300000, guid: f79eb58efa605a13adac193202b31a3e, type: 3}
+  - {fileID: 21300000, guid: e364a1d7a36e57ddb6bcf57ec5d533d9, type: 3}
+  - {fileID: 21300000, guid: 340e6f4516955336ad6647633d3dca7a, type: 3}
+  - {fileID: 21300000, guid: 9af17b1d599551d0b707379586f7c854, type: 3}
+  - {fileID: 21300000, guid: 10574cffe5e05e638a38899e6af5c65b, type: 3}
+  - {fileID: 21300000, guid: 10c2a216ce0254cea7b242bd6f0ca9d6, type: 3}
+  - {fileID: 21300000, guid: d46e0218e041582fb5e0a37d3515be19, type: 3}
+  - {fileID: 21300000, guid: 36596f92fd2655eaa5e18f1b384d1e72, type: 3}
+  - {fileID: 21300000, guid: e2683475ff4e5488ae9029d8a2bb4d45, type: 3}
+  - {fileID: 21300000, guid: 57a9ef85fab65155acf84b38732a824e, type: 3}
+  - {fileID: 21300000, guid: dc4e6bc26bd2587d9bcde35c095f6218, type: 3}
+  - {fileID: 21300000, guid: ca959c9617f751149d0f359e3c7c1544, type: 3}
+  - {fileID: 21300000, guid: 805d86dbc2675bc7993e8dbc3318ce21, type: 3}
+  - {fileID: 21300000, guid: a0cd0b289267570a9727a6188b37b23d, type: 3}
+  - {fileID: 21300000, guid: 8211f67ed5df581e9e3db484c195e62a, type: 3}

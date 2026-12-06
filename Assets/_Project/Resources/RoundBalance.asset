@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f52d81b6b8ea48558f862d8db79c42f2, type: 3}
   m_Name: RoundBalance
   m_EditorClassIdentifier: Assembly-CSharp::SnowGame.RoundBalance
-  durationSeconds: 90
+  durationSeconds: 60
+  extraSecondsPerRound: 15
   warningSeconds: 10
   initialMouseMultiplier: 1
-  mouseGainPerRound: 0.25
+  mouseGainPerRound: 0.1

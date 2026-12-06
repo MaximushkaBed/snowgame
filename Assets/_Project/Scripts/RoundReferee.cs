@@ -4,40 +4,24 @@ using UnityEngine.SceneManagement;
 
 namespace SnowGame
 {
-    // Rules of one round and its score against the Mouse King.
-    // Nutcracker: +10 for a hit, +25 if the mouse was carrying a gift, +20 for each gift left at the end.
-    // Mouse King: +50 for every gift carried into a hole.
-    // Final: the King comes out himself; a hit stuns him for +15 (+25 with a gift), 30 s before the end he rages.
-    // The round ends when time runs out or all gifts are stolen. It is won if the Nutcracker has more points.
-    // Stars: all gifts saved — 3, at least half — 2, at least one — 1.
-    // Order on screen: card with the goal and hints → 3-2-1 «Вперёд!» → play → result.
-    // Creates itself and restarts with every scene load, so nothing has to be placed in the scene.
     public sealed class RoundReferee : MonoBehaviour
     {
         private const float ReferenceHeight = 552f;
         private const float CountdownStep = 0.8f;
         private const float GoSeconds = 0.7f;
-        private const int HitPoints = 10, RescuePoints = 25, StolenGiftPoints = 50;
-        // Final: the Mouse King himself. A hit stuns him: +15, or +25 if he drops a gift.
-        private const int KingHitPoints = 15, KingRescuePoints = 25;
-        private const float RageSeconds = 30f, RageSpeed = 1.3f, RageBannerSeconds = 2f;
-        private const int RoundsWithHints = 1; // the first round explains the controls, later cards say what changed
-
         private static RoundReferee instance;
 
         private GiftPile pile;
-        private int round, player, king, delivered;
+        private int round;
         private RoundBalance balance;
         private RoundPacing pacing;
         private RoundResult result;
-        private int beeps, lastTick, starsSounded;
+        private int beeps, starsSounded;
         private float timeLeft, phaseStarted, goUntil;
         private bool allStolen, resultSounded;
-        private MouseRaider mouseKing;
-        private bool enraged;
-        private float rageBannerUntil;
-        private GUIStyle hudStyle, titleStyle, textStyle, hintStyle, footStyle, bigStyle, buttonStyle, finalTitleStyle, storyStyle;
+        private GUIStyle titleStyle, textStyle, hintStyle, footStyle, bigStyle, buttonStyle;
         private Texture2D shade, panel, strip, star, fadeUp, victoryPicture, defeatPicture;
+        private GUIStyle finalTitleStyle, storyStyle;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -58,22 +42,18 @@ namespace SnowGame
             star = Resources.Load<Texture2D>("UI/map_star");
             if (star) star.filterMode = FilterMode.Point;
             fadeUp = FadeUp();
-            victoryPicture = Resources.Load<Texture2D>("UI/final_victory"); // paintings: smooth, not pixel
+            victoryPicture = Resources.Load<Texture2D>("UI/final_victory");
             defeatPicture = Resources.Load<Texture2D>("UI/final_defeat");
         }
 
         private void OnEnable()
         {
-            MouseRaider.Hit += OnMouseHit;
-            MouseRaider.KingHit += OnKingHit;
             SceneManager.sceneLoaded += OnSceneLoaded;
             if (pile) pile.Changed += OnGiftsChanged;
         }
 
         private void OnDisable()
         {
-            MouseRaider.Hit -= OnMouseHit;
-            MouseRaider.KingHit -= OnKingHit;
             SceneManager.sceneLoaded -= OnSceneLoaded;
             if (pile) pile.Changed -= OnGiftsChanged;
         }
@@ -86,39 +66,32 @@ namespace SnowGame
             if (pile) pile.Changed -= OnGiftsChanged;
             pile = FindFirstObjectByType<GiftPile>();
             if (pile) pile.Changed += OnGiftsChanged;
-            round = RoundProgress.Current;
-            player = king = delivered = 0;
+            int sceneIndex = System.Array.IndexOf(RoundSession.Rooms, SceneManager.GetActiveScene().name);
+            round = sceneIndex >= 0 ? sceneIndex : RoundProgress.Current;
+            RoundProgress.Current = round;
             result = null;
             pacing = balance.ForRound(round);
             timeLeft = pacing.DurationSeconds;
             allStolen = false;
             MouseRaider.SpeedScale = pacing.MouseSpeedMultiplier;
-            MusicPlayer.SetTempo(1f);
-            // In the final the Mouse King comes out of the hole himself. The room is fresh, so he is spawned anew.
-            enraged = false;
-            rageBannerUntil = 0f;
-            mouseKing = pile && RoundProgress.IsFinal(round) ? MouseKing.Spawn() : null;
             RoundSession.Flow.RoomLoaded(pile, TitleScreen.IsOpen);
         }
 
         private float InPhase => Time.unscaledTime - phaseStarted;
 
-        private void OnMouseHit(bool hadGift)
+        internal static bool ReadClock(out int seconds, out int duration, out bool urgent)
         {
-            if (RoundSession.Flow.RunsGameplay) player += hadGift ? RescuePoints : HitPoints;
-        }
-
-        private void OnKingHit(bool hadGift)
-        {
-            if (RoundSession.Flow.RunsGameplay) player += hadGift ? KingRescuePoints : KingHitPoints;
+            duration = instance ? Mathf.Max(1, instance.pacing.DurationSeconds) : 1;
+            seconds = instance ? Mathf.CeilToInt(instance.timeLeft) : 0;
+            urgent = instance && instance.pacing.IsWarningActive(instance.timeLeft);
+            var phase = RoundSession.Flow.Phase;
+            return instance && instance.pile && (phase == RoundPhase.Playing || phase == RoundPhase.Paused || phase == RoundPhase.Countdown);
         }
 
         private void OnGiftsChanged()
         {
             if (!RoundSession.Flow.RunsGameplay || !pile) return;
-            king += (pile.Delivered - delivered) * StolenGiftPoints;
-            delivered = pile.Delivered;
-            if (delivered >= pile.Count)
+            if (pile.Delivered >= pile.Count)
             {
                 allStolen = true;
                 Sfx.Play("king_laugh");
@@ -145,10 +118,11 @@ namespace SnowGame
                     break;
                 case RoundPhase.Result:
                     UpdateResultSounds();
-                    if (!enter) break;
-                    // After the final: a victory starts a new game, a defeat replays the final.
-                    if (RoundProgress.IsFinal(round) && result.PlayerWon) NewGame();
-                    else Play(result.PlayerWon ? round + 1 : round);
+                    if (enter)
+                    {
+                        if (result.PlayerWon && RoundProgress.IsFinal(round)) NewGame();
+                        else Play(result.PlayerWon ? round + 1 : round);
+                    }
                     break;
             }
         }
@@ -175,7 +149,6 @@ namespace SnowGame
             }
             Sfx.Play("countdown_go");
             goUntil = Time.unscaledTime + GoSeconds;
-            lastTick = int.MaxValue;
             RoundSession.Flow.FinishCountdown();
         }
 
@@ -183,22 +156,6 @@ namespace SnowGame
         {
             if (Time.timeScale <= 0f) return; // paused
             timeLeft -= Time.deltaTime;
-            if (mouseKing && !enraged && timeLeft <= RageSeconds)
-            {
-                enraged = true;
-                mouseKing.Enrage(RageSpeed); // he laughs and turns red
-                rageBannerUntil = Time.unscaledTime + RageBannerSeconds;
-            }
-            if (pacing.IsWarningActive(timeLeft))
-            {
-                MusicPlayer.SetTempo(1.1f);
-                int second = Mathf.CeilToInt(timeLeft);
-                if (second < lastTick && second > 0)
-                {
-                    Sfx.Play("timer_tick", 0.8f);
-                    lastTick = second;
-                }
-            }
             if (timeLeft <= 0f)
             {
                 Sfx.Play("whistle");
@@ -209,14 +166,12 @@ namespace SnowGame
         private void Finish()
         {
             timeLeft = Mathf.Max(0f, timeLeft);
-            result = new RoundResult(player, king, pile.Count, pile.Delivered);
-            RoundProgress.Finish(round, result.PlayerScore, result.KingScore, result.Stars);
+            result = new RoundResult(pile.Count, pile.Delivered);
+            RoundProgress.Finish(round, result);
             RoundSession.Flow.FinishRound();
             phaseStarted = Time.unscaledTime;
             starsSounded = 0;
             resultSounded = false;
-
-            MusicPlayer.SetTempo(1f);
         }
 
         // After the whistle: the win or loss jingle, then the stars ring one by one.
@@ -230,7 +185,7 @@ namespace SnowGame
             }
             if (!RoundProgress.IsFinal(round) && starsSounded < result.Stars && InPhase >= StarTime(starsSounded))
             {
-                Sfx.Play("star_get");
+                if (starsSounded + 1 == result.Stars) Sfx.Play("star_get", 0.45f);
                 starsSounded++;
             }
         }
@@ -271,7 +226,7 @@ namespace SnowGame
             }
         }
 
-        // Before the round: where we are, what to do, how points are given, and the controls.
+        // Before the round: the room, the rescue objective and its controls.
         private void DrawCard(float width)
         {
             GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), shade);
@@ -281,35 +236,28 @@ namespace SnowGame
             bool final = RoundProgress.IsFinal(round);
             string name = final ? Localization.Get("map_final", "Финал")
                 : string.Format(Localization.Get("map_round", "Раунд {0}"), round + 1);
-            GUI.Label(new Rect(box.x, box.y + 14, box.width, 40), name + " · " + TitleScreen.RoomName(round), titleStyle);
+            GUI.Label(new Rect(box.x, box.y + 8, box.width, 40), name + " · " + TitleScreen.RoomName(round), titleStyle);
+            GUI.Label(new Rect(box.x, box.y + 43, box.width, 22),
+                string.Format(Localization.Get("hold_out", "Продержись {0} секунд"), pacing.DurationSeconds), footStyle);
 
-            float x = box.x + 24, w = box.width - 48, y = box.y + 62;
-            y = Line(x, y, w, Localization.Get("hint_goal_king",
-                "Не дай мышам унести подарки из-под ёлки и набери больше очков, чем Мышиный король."), textStyle, 44);
-            y = Line(x, y, w, Localization.Get("hint_points",
-                "Попадание +10 · мышь с подарком +25 · подарок под ёлкой в конце +20 · украденный подарок — королю +50"), hintStyle, 40);
-            y += 6;
+            float x = box.x + 24, w = box.width - 48, y = box.y + 70;
+            y = Line(x, y, w, Localization.Get("protect_gifts", "Сохрани хотя бы один подарок до звонка."), textStyle, 44);
+            y = Line(x, y, w, Localization.Get("hint_rescue", "Подбери упавшую коробку и отнеси к ёлке."), hintStyle, 24);
+            y += 2;
 
-            if (round < RoundsWithHints)
+            y = Line(x, y, w, Localization.Get("hint_snowfall", "Собирай свежий снег там, где оседают снежинки."), hintStyle, 28);
+            if (round == 0)
             {
-                y = Line(x, y, w, "• " + Localization.Get("hint_move", "Стрелки или WASD — ходить по клеткам"), hintStyle, 22);
-                y = Line(x, y, w, "• " + Localization.Get("hint_collect", "Пройди по снегу, чтобы собрать его"), hintStyle, 22);
-                y = Line(x, y, w, "• " + Localization.Get("hint_throw", "Пробел — бросить снежок в мышь"), hintStyle, 22);
-                y = Line(x, y, w, "• " + Localization.Get("hint_drop", "Сбитая мышь роняет подарок — наступи на него, чтобы вернуть под ёлку"), hintStyle, 22);
-                y = Line(x, y, w, "• " + Localization.Get("hint_ice", "Лёд скользкий: всё скользит до препятствия"), hintStyle, 22);
-                Line(x, y, w, "• " + Localization.Get("hint_pause", "Esc — пауза"), hintStyle, 22);
+                y = Line(x, y, w, Localization.Get("hint_move", "WASD или стрелки — движение"), hintStyle, 24);
+                y = Line(x, y, w, Localization.Get("hint_throw", "Пробел — снежок"), hintStyle, 24);
+                y = Line(x, y, w, Localization.Get("hint_collect", "Пройди по снегу, чтобы собрать его"), hintStyle, 24);
+                Line(x, y, w, Localization.Get("hint_aim", "Щёлкни по клетке, чтобы бросить в её сторону."), hintStyle, 24);
             }
-            else if (final)
+            else
             {
-                y = Line(x, y, w, Localization.Get("hint_final", "Последний бой! Обгони Мышиного короля."), textStyle, 24);
-                y = Line(x, y, w, "• " + Localization.Get("hint_king",
-                    "Король сам выходит за подарками. Снежок оглушает его, и он роняет подарок: +15, с подарком +25."), hintStyle, 40);
-                Line(x, y, w, "• " + Localization.Get("hint_king_rage",
-                    "За 30 секунд до конца король приходит в ярость и бегает быстрее."), hintStyle, 22);
-            }
-            else if (pacing.FasterThanFirstRound)
-            {
-                Line(x, y, w, Localization.Get("hint_faster", "Мыши стали быстрее!"), textStyle, 24);
+                y = Line(x, y, w, Localization.Get("hint_block_cost", "Q — преграда за 2 снежка"), hintStyle, 26);
+                y = Line(x, y, w, Localization.Get("hint_roll_cost", "Shift — большой ком за 3 снежка"), hintStyle, 26);
+                if (final) Line(x, y, w, Localization.Get("hint_boss", "Факельщики топят блоки. Ком оглушает короля на 3 секунды."), hintStyle, 40);
             }
 
             if (Sfx.Button(new Rect(box.center.x - 110, box.yMax - 66, 220, 44), Localization.Get("map_start", "В бой!"), buttonStyle))
@@ -345,45 +293,17 @@ namespace SnowGame
             GUI.color = oldColor;
         }
 
-        // Top right: time left and the score of this round. Bottom: controls in the first rounds.
         private void DrawHud(float width)
         {
-            var box = new Rect(width - 250, 8, 242, 28);
-            GUI.DrawTexture(box, strip);
-            int seconds = Mathf.CeilToInt(timeLeft);
-            bool hurry = pacing.IsWarningActive(timeLeft);
-            // In the last seconds the timer is red and pulses.
-            hudStyle.normal.textColor = hurry ? new Color(1f, 0.45f, 0.45f) : Color.white;
-            hudStyle.fontSize = hurry ? 15 + Mathf.RoundToInt(3f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * Mathf.PI))) : 15;
-            GUI.Label(new Rect(box.x + 8, box.y, 60, box.height), $"{seconds / 60}:{seconds % 60:00}", hudStyle);
-            hudStyle.normal.textColor = Color.white;
-            hudStyle.fontSize = 15;
-            GUI.Label(new Rect(box.x + 66, box.y, 170, box.height),
-                $"{Localization.Get("hud_you", "Ты")} {player} : {king} {Localization.Get("hud_king", "Король")}", hudStyle);
-            // Under it: the score of wins over the rounds played before this one.
-            var wins = new Rect(box.x, box.yMax + 2, box.width, 20);
-            GUI.DrawTexture(wins, strip);
-            GUI.Label(wins, WinsText(), footStyle);
-
-            if (round < RoundsWithHints)
-            {
-                var bottom = new Rect(0, ReferenceHeight - 22, width, 22);
-                GUI.DrawTexture(bottom, strip);
-                GUI.Label(bottom, Localization.Get("hint_controls", "WASD — ходить · Пробел — снежок · Esc — пауза"), footStyle);
-            }
+            var bottom = new Rect(0, ReferenceHeight - 22, width, 22);
+            GUI.DrawTexture(bottom, strip);
+            string hint = round == 0 ? "controls_first" : "controls_tools";
+            GUI.Label(bottom, Localization.Get(hint, ""), footStyle);
 
             if (Time.unscaledTime < goUntil)
                 DrawBigText(width, Localization.Get("countdown_go", "Вперёд!"), (goUntil - Time.unscaledTime) / GoSeconds, 1f);
-            if (Time.unscaledTime < rageBannerUntil)
-                DrawBigText(width, Localization.Get("king_rage", "Король в ярости!"),
-                    Mathf.Clamp01((rageBannerUntil - Time.unscaledTime) / 0.5f), 0.6f);
         }
 
-        private static string WinsText() => string.Format(Localization.Get("hud_wins", "Победы: {0} : {1}"),
-            RoundProgress.PlayerWins, RoundProgress.KingWins);
-
-        // The end of the whole game after the final: a full-screen picture of the victory or the defeat,
-        // the story told over it, the score of the game and the way back.
         private void DrawFinal(float width)
         {
             bool won = result.PlayerWon;
@@ -391,7 +311,7 @@ namespace SnowGame
             if (picture) GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), picture, ScaleMode.ScaleAndCrop);
             else GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), shade);
 
-            // The picture fades in, then a dark band rises from the bottom to carry the text.
+            // Fade in the caption over the full-screen painting.
             float shown = Mathf.Clamp01(InPhase / 0.8f);
             var old = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, shown);
@@ -404,36 +324,31 @@ namespace SnowGame
                 : Localization.Get("final_lose_text", "Подарки унесены в норы, а злые чары остались — ты так и остался деревянным Щелкунчиком. Но Мари всё ещё верит в тебя!");
             finalTitleStyle.normal.textColor = won ? new Color(0.98f, 0.8f, 0.3f) : new Color(0.75f, 0.82f, 1f);
 
-            float x = (width - 660) / 2;
-            Shadowed(new Rect(x, 336, 660, 50), title, finalTitleStyle);
-            Shadowed(new Rect(x, 386, 660, 48), story, storyStyle);
-            Shadowed(new Rect(x, 434, 660, 22), string.Format(Localization.Get("final_score", "Победы {0} : {1}   ·   Очки {2} : {3}"),
-                RoundProgress.PlayerWins, RoundProgress.KingWins, RoundProgress.TotalPlayer, RoundProgress.TotalKing), footStyle);
+            float textWidth = Mathf.Min(660, width - 24);
+            float x = (width - textWidth) * 0.5f;
+            bool complete = RoundProgress.TryCampaignGifts(out int saved, out int total);
+            string summary = complete
+                ? string.Format(Localization.Get("final_gifts", "За три комнаты спасено подарков: {0} из {1}"), saved, total)
+                : string.Format(Localization.Get("final_room_gifts", "В финале спасено подарков: {0} из {1}"), result.SavedGifts, result.TotalGifts);
+            GUI.Label(new Rect(x, 320, textWidth, 54), title, finalTitleStyle);
+            GUI.Label(new Rect(x, 376, textWidth, 58), story, storyStyle);
+            GUI.Label(new Rect(x, 435, textWidth, 24), summary, footStyle);
             GUI.color = old;
             if (shown < 1f) return;
 
-            float bx = width / 2 - 210, y = 468;
+            float buttonWidth = Mathf.Min(200, (width - 36) * 0.5f);
+            float bx = width * 0.5f - buttonWidth - 6, y = 468;
             if (won)
             {
-                if (Sfx.Button(new Rect(bx, y, 200, 42), Localization.Get("btn_new_game", "Новая игра"), buttonStyle))
+                if (Sfx.Button(new Rect(bx, y, buttonWidth, 42), Localization.Get("btn_new_game", "Новая игра"), buttonStyle))
                     NewGame();
             }
-            else if (Sfx.Button(new Rect(bx, y, 200, 42), Localization.Get("btn_retry", "Ещё раз"), buttonStyle))
+            else if (Sfx.Button(new Rect(bx, y, buttonWidth, 42), Localization.Get("btn_retry", "Ещё раз"), buttonStyle))
                 Play(round);
-            if (Sfx.Button(new Rect(bx + 220, y, 200, 42), Localization.Get("btn_menu", "В меню"), buttonStyle))
+            if (Sfx.Button(new Rect(width * 0.5f + 6, y, buttonWidth, 42), Localization.Get("btn_menu", "В меню"), buttonStyle))
                 OpenTitle();
         }
 
-        private static void Shadowed(Rect rect, string text, GUIStyle style)
-        {
-            var color = style.normal.textColor;
-            style.normal.textColor = new Color(0f, 0f, 0f, 0.8f * GUI.color.a);
-            GUI.Label(new Rect(rect.x + 2, rect.y + 2, rect.width, rect.height), text, style);
-            style.normal.textColor = color;
-            GUI.Label(rect, text, style);
-        }
-
-        // After the King is beaten the game starts over from the first room with a clean score.
         private void NewGame()
         {
             RoundProgress.ResetAll();
@@ -461,12 +376,9 @@ namespace SnowGame
             string title = !result.PlayerWon
                 ? (allStolen ? Localization.Get("round_lost_gifts", "Мыши унесли все подарки")
                              : Localization.Get("round_lost", "Комната досталась королю"))
-                : RoundProgress.IsFinal(round) ? Localization.Get("result_final", "Мышиный король повержен!")
                 : Localization.Get("round_won", "Комната отбита!");
             GUI.Label(new Rect(box.x, box.y + 16, box.width, 40), title, titleStyle);
-            GUI.Label(new Rect(box.x, box.y + 64, box.width, 30),
-                $"{Localization.Get("nut_name", "Щелкунчик")}  {result.PlayerScore} : {result.KingScore}  {Localization.Get("king_name", "Мышиный король")}", textStyle);
-            GUI.Label(new Rect(box.x, box.y + 94, box.width, 24),
+            GUI.Label(new Rect(box.x, box.y + 72, box.width, 30),
                 string.Format(Localization.Get("result_gifts", "Спасено подарков: {0} из {1}"), result.SavedGifts, result.TotalGifts), textStyle);
 
             if (result.PlayerWon && star)
@@ -485,14 +397,11 @@ namespace SnowGame
             {
                 // A loss tells what to do better next time.
                 GUI.Label(new Rect(box.x + 20, box.y + 122, box.width - 40, 30),
-                    Localization.Get("result_tip", "Сбивай мышей, пока они несут подарок, — это +25."), footStyle);
+                    Localization.Get("hint_rescue", "Подбери упавшую коробку и отнеси к ёлке."), footStyle);
             }
 
-            // The score of wins already counts this round.
-            GUI.Label(new Rect(box.x, box.y + 150, box.width, 22), WinsText(), footStyle);
-
             float bx = box.center.x - 120, y = box.y + 176;
-            if (result.PlayerWon && !RoundProgress.IsFinal(round))
+            if (result.PlayerWon)
             {
                 if (Sfx.Button(new Rect(bx, y, 240, 40), Localization.Get("btn_next_round", "Следующий раунд"), buttonStyle))
                     Play(round + 1);
@@ -506,23 +415,21 @@ namespace SnowGame
 
         private void EnsureStyles()
         {
-            if (hudStyle != null) return;
-            hudStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
-            titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            if (titleStyle != null) return;
+            titleStyle = new GUIStyle(GUI.skin.label) { font = DefenceArt.InterfaceFont, fontSize = 24, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             titleStyle.normal.textColor = new Color(0.94f, 0.75f, 0.24f);
-            textStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            textStyle = new GUIStyle(GUI.skin.label) { font = DefenceArt.InterfaceFont, fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = true };
             textStyle.normal.textColor = Color.white;
             hintStyle = new GUIStyle(textStyle) { fontSize = 13, alignment = TextAnchor.MiddleLeft };
             hintStyle.normal.textColor = new Color(0.8f, 0.85f, 0.95f);
             footStyle = new GUIStyle(hintStyle) { alignment = TextAnchor.MiddleCenter };
-            bigStyle = new GUIStyle(GUI.skin.label) { fontSize = 72, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            bigStyle = new GUIStyle(GUI.skin.label) { font = DefenceArt.InterfaceFont, fontSize = 72, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             bigStyle.normal.textColor = Color.white;
             buttonStyle = PauseMenu.RedButton();
             finalTitleStyle = new GUIStyle(titleStyle) { fontSize = 38 };
             storyStyle = new GUIStyle(textStyle) { fontSize = 16 };
         }
 
-        // Transparent at the top, dark at the bottom: the band under the text of the final screen.
         private static Texture2D FadeUp()
         {
             var texture = new Texture2D(1, 64) { wrapMode = TextureWrapMode.Clamp };

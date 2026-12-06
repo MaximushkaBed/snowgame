@@ -37,6 +37,7 @@ namespace SnowGame
         public bool IsWalking => walking;
         public Vector3Int SlideTargetCell => slide.TargetCell;
 
+        private MouseRoom room;
         private PlayerInput input;
         private SpriteRenderer character;
         private AudioSource audioSource;
@@ -55,6 +56,7 @@ namespace SnowGame
 
         private void Awake()
         {
+            floor.TryGetComponent(out room);
             input = GetComponent<PlayerInput>();
             character = GetComponent<SpriteRenderer>();
             audioSource = GetComponent<AudioSource>();
@@ -69,6 +71,7 @@ namespace SnowGame
         {
             input.onActionTriggered -= OnInput;
             moveInput.Reset();
+            queuedDirection = Vector3Int.zero;
             if (walking)
             {
                 transform.position = walkTo;
@@ -83,10 +86,10 @@ namespace SnowGame
 
         private void OnInput(InputAction.CallbackContext context)
         {
-            if (!moveInput.ReadPress(context) || IsSliding || Time.timeScale <= 0f)
+            if (!moveInput.ReadPress(context) || Time.timeScale <= 0f)
                 return;
             // A tap during a step is remembered and played right after it.
-            if (walking)
+            if (walking || IsSliding)
                 queuedDirection = HeldDirection;
             else
                 Step(HeldDirection);
@@ -114,12 +117,13 @@ namespace SnowGame
         private void Step(Vector3Int direction)
         {
             nextStepTime = Time.time + secondsPerStep;
-            FacingDirection = direction;
-            character.sprite = FacingSprite;
             Vector3Int current = floor.WorldToCell(transform.position);
+            if (!CanEnter(current + direction) && direction == HeldDirection && moveInput.OtherDirection != Vector3Int.zero &&
+                CanEnter(current + moveInput.OtherDirection))
+                direction = moveInput.OtherDirection;
+            Face(direction);
             Vector3Int next = current + direction;
-            if (!CanEnter(next))
-                return;
+            if (!CanEnter(next)) return;
 
             // Keep the feet at their original offset inside the cell.
             walkFrom = transform.position;
@@ -129,6 +133,12 @@ namespace SnowGame
             walkElapsed = 0f;
             walking = true;
             Walked?.Invoke(direction);
+        }
+
+        internal void Face(Vector3Int direction)
+        {
+            FacingDirection = direction;
+            character.sprite = FacingSprite;
         }
 
         private void AdvanceWalk()
@@ -148,20 +158,27 @@ namespace SnowGame
                 return;
             if (TryStartSlideCell(walkCell, walkDirection))
             {
-                queuedDirection = Vector3Int.zero;
                 if (slideSound)
                     audioSource.PlayOneShot(slideSound);
                 return;
             }
 
-            if (queuedDirection != Vector3Int.zero && HeldDirection == Vector3Int.zero)
-                Step(queuedDirection);
-            queuedDirection = Vector3Int.zero;
+            FinishStep();
         }
+
+        private void FinishStep()
+        {
+            var turn = queuedDirection;
+            queuedDirection = Vector3Int.zero;
+            if (turn != Vector3Int.zero && HeldDirection == Vector3Int.zero)
+                Step(turn);
+        }
+
+        internal bool IsEntering(Vector3Int cell) => (walking && walkCell == cell) || (IsSliding && slide.TargetCell == cell);
 
         private bool CanEnter(Vector3Int cell)
         {
-            return floor.HasTile(cell) && !snowBlocks.HasTile(cell);
+            return room ? room.IsOpen(cell) : floor.HasTile(cell) && !snowBlocks.HasTile(cell);
         }
 
         private Vector3 PositionInNextCell(Vector3Int current, Vector3Int next)
@@ -194,7 +211,8 @@ namespace SnowGame
                 return;
 
             slide.Stop();
-            nextStepTime = Time.time + secondsPerStep;
+            nextStepTime = Time.time;
+            FinishStep();
         }
     }
 }

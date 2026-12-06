@@ -10,16 +10,18 @@ namespace SnowGame
         [SerializeField] private TMP_Text counter;
         [SerializeField] private RectTransform fill;
         [SerializeField] private Image track;
-        [SerializeField] private SnowballThrower thrower;
         [SerializeField] private TMP_Text throwHint;
 
-        [SerializeField, Min(0)] private int lowThreshold = 10;
-        [SerializeField] private Color lowColor = new Color32(146, 50, 60, 255);
-        [SerializeField] private Color normalColor = new Color32(53, 77, 104, 255);
+        [SerializeField, Min(0)] private int lowThreshold = 2;
 
         private float warningUntil;
 
-        private void Start() => Refresh();
+        private void Start()
+        {
+            track.gameObject.SetActive(false);
+            fill.gameObject.SetActive(false);
+            Refresh();
+        }
 
         private void OnEnable()
         {
@@ -30,6 +32,7 @@ namespace SnowGame
 
         private void OnDisable()
         {
+            if (!supply) return;
             supply.AmountChanged -= Refresh;
             supply.SpendRejected -= ShowWarning;
         }
@@ -37,8 +40,8 @@ namespace SnowGame
         private void ShowWarning()
         {
             warningUntil = Time.time + 0.7f;
-            counter.SetText("<size=75%>Нужен снег!</size>");
-            track.color = Color.red;
+            if (throwHint) throwHint.SetText(Localization.Get("ammo_low", "Мало снежков"));
+            counter.color = new Color(1f, 0.52f, 0.45f);
         }
 
         private void Update()
@@ -50,11 +53,10 @@ namespace SnowGame
         private void Refresh()
         {
             warningUntil = 0f;
-            if (thrower && throwHint)
-                throwHint.SetText("Пробел — снежок ({0})", thrower.Cost);
-            counter.SetText("{0}/{1}", supply.Amount, supply.Capacity);
-            fill.anchorMax = new Vector2((float)supply.Amount / supply.Capacity, 1);
-            track.color = supply.Amount < lowThreshold ? lowColor : normalColor;
+            if (throwHint)
+                throwHint.SetText(Localization.Get("ammo_name", "Снежки"));
+            counter.SetText("× {0}", supply.Amount);
+            counter.color = supply.Amount < lowThreshold ? new Color(1f, 0.65f, 0.5f) : Color.white;
         }
     }
 }

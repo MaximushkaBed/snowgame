@@ -10,12 +10,13 @@ namespace SnowGame
         private void Start()
         {
             icons = new SpriteRenderer[pile.Count];
+            float spacing = Mathf.Min(0.56f, 4.3f / Mathf.Max(1, icons.Length - 1));
             for (int i = 0; i < icons.Length; i++)
             {
                 var icon = new GameObject("Gift Icon").AddComponent<SpriteRenderer>();
                 icon.transform.SetParent(transform, false);
-                icon.transform.localPosition = Vector3.right * (i * 0.56f);
-                icon.transform.localScale = Vector3.one * 0.55f;
+                icon.transform.localPosition = Vector3.right * (i * spacing);
+                icon.transform.localScale = Vector3.one * Mathf.Min(0.55f, spacing);
                 icon.sprite = pile.Icon(i);
                 icon.sortingOrder = 12;
                 icons[i] = icon;
@@ -37,8 +38,8 @@ namespace SnowGame
             for (int i = 0; i < icons.Length; i++)
             {
                 var state = pile.Status(i);
-                icons[i].enabled = state != GiftPile.Location.Stolen;
-                icons[i].color = state == GiftPile.Location.Carried || state == GiftPile.Location.Dropped ? new Color(1f, 1f, 1f, 0.45f) : Color.white;
+                icons[i].enabled = state != GiftLocation.Stolen;
+                icons[i].color = (state == GiftLocation.WithMouse || state == GiftLocation.WithPlayer) ? new Color(1f, 1f, 1f, 0.45f) : Color.white;
             }
         }
     }

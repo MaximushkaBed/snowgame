@@ -82,6 +82,7 @@ namespace SnowGame
             if (titleStyle != null) return;
             titleStyle = new GUIStyle(GUI.skin.label)
             {
+                font = DefenceArt.InterfaceFont,
                 alignment = TextAnchor.MiddleCenter,
                 fontSize = 28,
                 fontStyle = FontStyle.Bold,
@@ -93,7 +94,7 @@ namespace SnowGame
         // Red button in the Nutcracker's uniform colour. Call only from OnGUI (needs GUI.skin).
         public static GUIStyle RedButton()
         {
-            var style = new GUIStyle(GUI.skin.button) { fontSize = 16, fontStyle = FontStyle.Bold };
+            var style = new GUIStyle(GUI.skin.button) { font = DefenceArt.InterfaceFont, fontSize = 16, fontStyle = FontStyle.Bold };
             style.normal.background = Solid(new Color(0.78f, 0.2f, 0.24f));
             style.hover.background = Solid(new Color(0.88f, 0.31f, 0.35f));
             style.active.background = Solid(new Color(0.6f, 0.12f, 0.16f));

@@ -9,6 +9,9 @@ namespace SnowGame
         private Vector2Int previousAxes;
 
         public Vector3Int Direction { get; private set; }
+        public Vector3Int OtherDirection => previousAxes.x != 0 && previousAxes.y != 0
+            ? new Vector3Int(previousAxes.x - Direction.x, previousAxes.y - Direction.y, 0)
+            : Vector3Int.zero;
 
         // A new press requests an immediate step. Releases only update the held direction.
         public bool ReadPress(InputAction.CallbackContext context)

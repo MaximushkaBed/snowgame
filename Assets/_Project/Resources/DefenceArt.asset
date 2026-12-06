@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 360e41dfb9fb4c3f873159b60d437d4e, type: 3}
+  m_Name: DefenceArt
+  m_EditorClassIdentifier: Assembly-CSharp::SnowGame.DefenceArt
+  interfaceFont: {fileID: 12800000, guid: e3265ab4bf004d28a9537516768c1c75, type: 3}
+  rollingBall: {fileID: 21300000, guid: 5c6d69a343676ea4d86b65025265659d, type: 3}
+  barriers:
+  - {fileID: 11400000, guid: 3255cabe804e1e847bbc958689b10a11, type: 2}
+  - {fileID: 11400000, guid: b9ac5bda261d4e5f990bc2312623d566, type: 2}
+  - {fileID: 11400000, guid: e6f714325f22431680ce7675c99e4ab7, type: 2}
+  kingDown:
+  - {fileID: 1325941637925369517, guid: 945252e29a3e75e4aa8dd3f0275747e6, type: 3}
+  - {fileID: 3706334434050484212, guid: 945252e29a3e75e4aa8dd3f0275747e6, type: 3}
+  kingLeft:
+  - {fileID: 6646589730998571329, guid: 7fd3a699bf7227447bb5fa57102b15b8, type: 3}
+  - {fileID: -2063847912602334948, guid: 7fd3a699bf7227447bb5fa57102b15b8, type: 3}
+  kingRight:
+  - {fileID: -2841807919521198655, guid: 6412ed86f8c373948bea3d4fd877d161, type: 3}
+  - {fileID: 1712470641323927370, guid: 6412ed86f8c373948bea3d4fd877d161, type: 3}
+  torchDown:
+  - {fileID: -5415894846777598834, guid: dd97bfec55635d443875340b96d526e8, type: 3}
+  - {fileID: -6736337475976008981, guid: dd97bfec55635d443875340b96d526e8, type: 3}
+  torchLeft:
+  - {fileID: -6778021642818923279, guid: 0406e99bda9d6544394a0dc210889757, type: 3}
+  - {fileID: 1268595342392345970, guid: 0406e99bda9d6544394a0dc210889757, type: 3}
+  torchRight:
+  - {fileID: -4388279105790484163, guid: 96868988bc4fab04c95c1f51bd23ed9f, type: 3}
+  - {fileID: -2540177704738622531, guid: 96868988bc4fab04c95c1f51bd23ed9f, type: 3}

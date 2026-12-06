@@ -13,6 +13,7 @@ namespace SnowGame
             new Vector2(-0.19f, -0.18f), new Vector2(0.21f, -0.14f)
         };
 
+        private bool rolling;
         private Tilemap floor;
         private Tilemap blocks;
         private MouseRoom mice;
@@ -29,8 +30,9 @@ namespace SnowGame
         private float burstAge;
 
         internal void Launch(Tilemap ground, Tilemap obstacles, Vector3Int start, Vector3Int facing,
-            float cellsPerSecond, Sprite sprite, int layer, int order, AudioClip impactSound)
+            float cellsPerSecond, Sprite sprite, int layer, int order, AudioClip impactSound, bool roll = false)
         {
+            rolling = roll;
             floor = ground;
             ground.TryGetComponent(out mice);
             blocks = obstacles;
@@ -45,7 +47,7 @@ namespace SnowGame
             ball.sprite = sprite;
             ball.sortingLayerID = layer;
             ball.sortingOrder = order;
-            transform.localScale = Vector3.one * 0.65f;
+            transform.localScale = Vector3.one * (rolling ? 0.85f : 0.65f);
         }
 
         private void Update()
@@ -57,25 +59,28 @@ namespace SnowGame
             }
 
             if (Time.deltaTime <= 0f) return;
-            if (mice && mice.TryHit(cell))
+            if (HitCell())
             {
                 Burst(null);
                 return;
             }
 
+            if (rolling) ball.transform.Rotate(0f, 0f, -360f * Time.deltaTime);
             travelled += speed * Time.deltaTime;
             // Visit each crossed cell even if a slow frame spans several tiles.
             while (travelled >= nextBoundary)
             {
                 Vector3Int next = cell + direction;
-                if (!floor.HasTile(next) || blocks.HasTile(next))
+                if (mice ? !mice.IsOpen(next) : !floor.HasTile(next) || blocks.HasTile(next))
                 {
                     transform.position = origin + cellStep * nextBoundary;
                     Burst(splat);
                     return;
                 }
                 cell = next;
-                if (mice && mice.TryHit(cell))
+                if (rolling && mice && mice.HasLooseSnow(cell))
+                    transform.localScale = Vector3.one * Mathf.Min(1.35f, transform.localScale.x + 0.12f);
+                if (HitCell())
                 {
                     transform.position = floor.GetCellCenterWorld(cell);
                     Burst(null);
@@ -84,6 +89,13 @@ namespace SnowGame
                 nextBoundary += 1f;
             }
             transform.position = origin + cellStep * travelled;
+        }
+
+        private bool HitCell()
+        {
+            if (!mice) return false;
+            int count = mice.HitCell(cell, rolling);
+            return count > 0 && !rolling;
         }
 
         private void Burst(AudioClip sound)

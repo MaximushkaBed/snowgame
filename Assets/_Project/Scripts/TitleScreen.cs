@@ -4,9 +4,7 @@ using UnityEngine.InputSystem;
 namespace SnowGame
 {
     // Start screen and round map. Shown once when the game launches and again from the pause menu.
-    // Title: picture, game name, Play and Quit. Play opens the map: three rounds in a row,
-    // the score of wins against the Mouse King, stars and the score of each played round,
-    // a lock on the closed ones, the Nutcracker above the chosen round.
+    // The map shows the three rooms, their stars and the next unlocked room.
     // The room stays frozen behind (time scale 0) until a round starts.
     public sealed class TitleScreen : MonoBehaviour
     {
@@ -18,8 +16,8 @@ namespace SnowGame
 
         private Page page;
         private int selected;
-        private Texture2D picture, dim, gold, strip, shade, panel, panelLocked, frame, star, nutcracker, king, gift, pathOn, pathOff;
-        private GUIStyle titleStyle, hintStyle, quitStyle, buttonStyle, nameStyle, smallStyle, wonStyle, scoreStyle;
+        private Texture2D picture, cover, dim, gold, strip, shade, panel, panelLocked, frame, star, nutcracker, king, gift, pathOn, pathOff;
+        private GUIStyle titleStyle, hintStyle, quitStyle, buttonStyle, nameStyle, smallStyle;
 
         public static bool IsOpen => instance;
 
@@ -28,8 +26,6 @@ namespace SnowGame
 
         // Called from the pause menu and from the end of a round.
         public static void OpenMap() => Open(Page.Map);
-
-        // Called from the end screen after the final.
         public static void OpenTitle() => Open(Page.Title);
 
         private static void Open(Page start)
@@ -42,7 +38,8 @@ namespace SnowGame
 
         private void Awake()
         {
-            picture = Resources.Load<Texture2D>("UI/title_screen"); // a painting: smooth, not pixel
+            picture = Load("title_screen");
+            cover = Resources.Load<Texture2D>("UI/title_cover");
             dim = Solid(new Color(0.06f, 0.07f, 0.16f, 0.6f));
             gold = Solid(new Color(0.96f, 0.78f, 0.3f));
             strip = Solid(new Color(0.03f, 0.04f, 0.1f, 0.65f));
@@ -92,7 +89,6 @@ namespace SnowGame
             instance = null;
             Destroy(gameObject);
             // The room is loaded fresh so the round starts from zero with the chosen round's rules.
-            // Every round uses the current room for now; when rooms get their own scenes, load them here.
             RoundSession.ReloadRoom();
         }
 
@@ -105,7 +101,7 @@ namespace SnowGame
 
             // Picture covers the whole window, cut evenly at the edges if the shape differs.
             GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), Texture2D.blackTexture);
-            if (picture)
+            if (page == Page.Map && picture)
                 GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), picture, ScaleMode.ScaleAndCrop);
 
             if (page == Page.Title) DrawTitle(width);
@@ -115,7 +111,6 @@ namespace SnowGame
         // Buttons drawn in the title picture, in its own pixels (the picture is 1672×941).
         private static readonly Rect PlayArea = new Rect(600, 682, 475, 146);
         private static readonly string[] Languages = { "kk", "ru", "en" };
-        private static readonly string[] LanguageLabels = { "ҚАЗ", "РУС", "ENG" };
         private static readonly Rect[] LanguageAreas =
         {
             new Rect(1336, 33, 92, 57), new Rect(1440, 33, 92, 57), new Rect(1543, 33, 93, 57)
@@ -125,7 +120,7 @@ namespace SnowGame
         // The title, PLAY and the language buttons are part of the picture; clicks land on them.
         private void DrawTitle(float width)
         {
-            if (!picture)
+            if (!cover)
             {
                 // Without the picture the screen still works with plain buttons.
                 GUI.Label(new Rect(0, 150, width, 50), Localization.Get("game_title", "Щелкунчик: Снежная оборона"), titleStyle);
@@ -134,6 +129,7 @@ namespace SnowGame
             }
             else
             {
+                GUI.DrawTexture(PictureToScreen(new Rect(0, 0, 1672, 941), width), cover);
                 var playRect = PictureToScreen(PlayArea, width);
                 if (PictureButton(PlayArea, playRect))
                 {
@@ -146,51 +142,35 @@ namespace SnowGame
             GUI.DrawTexture(new Rect(0, ReferenceHeight - 32, width, 32), strip);
             if (Sfx.Button(new Rect(8, ReferenceHeight - 29, 140, 26), Localization.Get("btn_quit", "Выйти из игры"), quitStyle))
                 PauseMenu.QuitGame();
-            GUI.Label(new Rect(0, ReferenceHeight - 32, width, 32),
-                Localization.Get("hint_title_keys", "Enter — играть   ·   WASD — ходить   ·   Esc — пауза"), hintStyle);
+            if (Sfx.Button(new Rect(width - 148, ReferenceHeight - 29, 140, 26),
+                Localization.Get(AudioListener.volume > 0 ? "menu_sound_on" : "menu_sound_off", "Звук"), quitStyle))
+                Sfx.ToggleSound();
+            GUI.Label(new Rect(150, ReferenceHeight - 32, Mathf.Max(0, width - 300), 32),
+                Localization.Get("title_controls", "Enter — играть"), hintStyle);
         }
 
         private void DrawLanguages(float width)
         {
-            // In a narrow window the corner of the picture is cut off: then plain buttons stand in its place.
-            bool drawnVisible = PictureToScreen(LanguageAreas[2], width).xMax <= width;
-            if (!drawnVisible)
-            {
-                // Cover what is left of the drawn buttons so the two sets do not overlap.
-                var first = PictureToScreen(LanguageAreas[0], width);
-                float coverLeft = Mathf.Min(first.x - 6, width - 3 * 58 - 14);
-                GUI.DrawTexture(new Rect(coverLeft, 0, width - coverLeft, first.yMax + 8), panel);
-            }
             for (int i = 0; i < Languages.Length; i++)
             {
                 bool chosen = Localization.Language == Languages[i];
-                Rect rect = drawnVisible ? PictureToScreen(LanguageAreas[i], width)
-                    : new Rect(width - 3 * 58 - 8 + i * 58, 8, 52, 30);
-                bool clicked;
-                if (drawnVisible)
-                {
-                    // The picture lights РУС; when another language is chosen, it is dimmed and the chosen one framed.
-                    if (i == DrawnLanguage && !chosen) GUI.DrawTexture(rect, dim);
-                    clicked = PictureButton(LanguageAreas[i], rect);
-                }
-                else
-                {
-                    clicked = GUI.Button(rect, LanguageLabels[i], chosen ? buttonStyle : quitStyle);
-                }
+                Rect rect = PictureToScreen(LanguageAreas[i], width);
+                if (i == DrawnLanguage && !chosen) GUI.DrawTexture(rect, dim);
+                bool clicked = PictureButton(LanguageAreas[i], rect);
                 if (chosen) Outline(rect, gold, 2);
                 if (clicked && !chosen)
                 {
                     Sfx.Play("ui_click", 0.7f);
-                    Localization.Language = Languages[i];
+                    Localization.SetLanguage(Languages[i]);
                 }
             }
         }
 
-        // Where a spot of the picture lands on screen; the picture covers the window and is cut evenly at the edges.
+        // Where a spot of the picture lands on screen; the complete painting fits inside the window.
         private Rect PictureToScreen(Rect area, float width)
         {
-            float scale = Mathf.Max(width / picture.width, ReferenceHeight / picture.height);
-            float left = (width - picture.width * scale) / 2, top = (ReferenceHeight - picture.height * scale) / 2;
+            float scale = Mathf.Min(width / 1672f, ReferenceHeight / 941f);
+            float left = (width - 1672f * scale) / 2, top = (ReferenceHeight - 941f * scale) / 2;
             return new Rect(left + area.x * scale, top + area.y * scale, area.width * scale, area.height * scale);
         }
 
@@ -200,9 +180,9 @@ namespace SnowGame
             if (rect.Contains(Event.current.mousePosition))
             {
                 var grown = new Rect(rect.x - rect.width * 0.03f, rect.y - rect.height * 0.03f, rect.width * 1.06f, rect.height * 1.06f);
-                var uv = new Rect(area.x / picture.width, 1f - area.yMax / picture.height,
-                    area.width / picture.width, area.height / picture.height);
-                GUI.DrawTextureWithTexCoords(grown, picture, uv);
+                var uv = new Rect(area.x / 1672f, 1f - area.yMax / 941f,
+                    area.width / 1672f, area.height / 941f);
+                GUI.DrawTextureWithTexCoords(grown, cover, uv);
             }
             return GUI.Button(rect, GUIContent.none, GUIStyle.none);
         }
@@ -215,21 +195,18 @@ namespace SnowGame
             GUI.DrawTexture(new Rect(r.xMax, r.y, t, r.height), color);
         }
 
-        // The rounds stand in one row, left to right, joined by a dotted path.
-        private const float Node = 96f, NodeHeight = 112f, Gap = 72f, RowTop = 236f;
+        private const float Node = 120f, NodeHeight = 112f, Gap = 32f;
 
         private static Rect RoundBox(int round, float width)
         {
-            float left = (width - (RoundProgress.Count * Node + (RoundProgress.Count - 1) * Gap)) / 2;
-            return new Rect(left + round * (Node + Gap), RowTop, Node, NodeHeight);
+            float left = (width - RoundProgress.Count * Node - (RoundProgress.Count - 1) * Gap) / 2;
+            return new Rect(left + round * (Node + Gap), 218f, Node, NodeHeight);
         }
 
         private void DrawMap(float width)
         {
-            // The title art shows its own lettering and PLAY; a deep shade keeps them from fighting the map.
             GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), shade);
-            GUI.DrawTexture(new Rect(0, 0, width, ReferenceHeight), shade);
-            DrawScore(width);
+            GUI.Label(new Rect(0, 110, width, 44), Localization.Get("choose_room", "Выбери комнату"), titleStyle);
 
             // The path between rounds: gold up to the newest open round, grey after it.
             for (int i = 0; i < RoundProgress.Count - 1; i++)
@@ -243,44 +220,13 @@ namespace SnowGame
                 StartRound(selected);
             if (Sfx.Button(new Rect(bx + 220, 446, 200, 40), Localization.Get("btn_back", "Назад"), buttonStyle))
                 page = Page.Title;
-            GUI.Label(new Rect(0, 496, width, 30), Localization.Get("hint_map_keys", "← → — выбрать раунд   ·   Enter — начать   ·   Esc — назад"), hintStyle);
-        }
-
-        // Score of wins against the Mouse King: rounds won by each side, the total points under it.
-        private void DrawScore(float width)
-        {
-            int wins = RoundProgress.PlayerWins, kingWins = RoundProgress.KingWins;
-            int points = RoundProgress.TotalPlayer, kingPoints = RoundProgress.TotalKing;
-            float cx = width / 2;
-            GUI.Label(new Rect(0, 24, width, 24), Localization.Get("map_wins_title", "Счёт побед"), nameStyle);
-            if (nutcracker) GUI.DrawTexture(new Rect(cx - 200, 52, 64, 64), nutcracker);
-            if (king) GUI.DrawTexture(new Rect(cx + 136, 52, 64, 64), king);
-
-            var lead = new Color(0.94f, 0.75f, 0.24f);
-            var behind = new Color(0.8f, 0.85f, 0.95f);
-            scoreStyle.normal.textColor = wins >= kingWins ? lead : behind;
-            GUI.Label(new Rect(cx - 140, 54, 110, 60), wins.ToString(), scoreStyle);
-            GUI.Label(new Rect(cx - 30, 54, 60, 60), ":", titleStyle);
-            scoreStyle.normal.textColor = kingWins > wins ? lead : behind;
-            GUI.Label(new Rect(cx + 30, 54, 110, 60), kingWins.ToString(), scoreStyle);
-
-            GUI.Label(new Rect(0, 118, width, 20),
-                string.Format(Localization.Get("map_points", "Очки: {0} : {1}"), points, kingPoints), smallStyle);
-            // Who leads: by wins first, by points when the wins are equal.
-            int leader = wins != kingWins ? wins - kingWins : points - kingPoints;
-            GUI.Label(new Rect(0, 140, width, 20),
-                leader > 0 ? Localization.Get("map_score_ahead", "Щелкунчик впереди")
-                : leader < 0 ? Localization.Get("map_score_behind", "Король впереди — обгони его!")
-                : Localization.Get("map_score_even", "Пока ничья"), smallStyle);
+            GUI.Label(new Rect(0, 496, width, 30), Localization.Get("map_controls", "← → — выбор   ·   Enter — начать   ·   Esc — назад"), hintStyle);
         }
 
         private static void DrawPath(Rect from, Rect to, Texture2D dot)
         {
-            Vector2 a = from.center, b = to.center;
-            bool sameRow = Mathf.Approximately(a.y, b.y);
-            // Dots only in the gap between the boxes.
-            Vector2 start = sameRow ? new Vector2(a.x + Mathf.Sign(b.x - a.x) * Node / 2, a.y) : new Vector2(a.x, from.yMax);
-            Vector2 end = sameRow ? new Vector2(b.x - Mathf.Sign(b.x - a.x) * Node / 2, b.y) : new Vector2(b.x, to.y);
+            Vector2 start = new Vector2(from.xMax, from.center.y);
+            Vector2 end = new Vector2(to.x, to.center.y);
             float length = Vector2.Distance(start, end);
             for (float d = 4; d < length - 3; d += 8)
             {
@@ -328,13 +274,7 @@ namespace SnowGame
                     }
                     GUI.color = old;
                 }
-                // Round result: Nutcracker : King, gold when the Nutcracker won.
-                if (RoundProgress.WasPlayed(round))
-                {
-                    var style = RoundProgress.Won(round) ? wonStyle : smallStyle;
-                    GUI.Label(new Rect(box.x, box.y + 92, box.width, 18),
-                        RoundProgress.PlayerScore(round) + " : " + RoundProgress.KingScore(round), style);
-                }
+
             }
 
             // The Nutcracker stands above the round that will start.
@@ -342,10 +282,9 @@ namespace SnowGame
                 GUI.DrawTexture(new Rect(box.center.x - 20, box.y - 42, 40, 40), nutcracker);
         }
 
-        // Rounds 1–9 go through the three rooms in turn, the final is under the tree.
         internal static string RoomName(int round)
         {
-            int room = RoundProgress.IsFinal(round) ? 4 : round % 3 + 1;
+            int room = RoundProgress.IsFinal(round) ? 4 : round + 1;
             return Localization.Get("room_" + room, "Комната " + room);
         }
 
@@ -354,6 +293,7 @@ namespace SnowGame
             if (titleStyle != null) return;
             titleStyle = new GUIStyle(GUI.skin.label)
             {
+                font = DefenceArt.InterfaceFont,
                 alignment = TextAnchor.MiddleCenter,
                 fontSize = 34,
                 fontStyle = FontStyle.Bold,
@@ -363,9 +303,6 @@ namespace SnowGame
             hintStyle.normal.textColor = new Color(0.8f, 0.85f, 0.95f);
             nameStyle = new GUIStyle(titleStyle) { fontSize = 15 };
             smallStyle = new GUIStyle(hintStyle) { fontSize = 12 };
-            wonStyle = new GUIStyle(smallStyle) { fontStyle = FontStyle.Bold };
-            wonStyle.normal.textColor = new Color(0.94f, 0.75f, 0.24f);
-            scoreStyle = new GUIStyle(titleStyle) { fontSize = 52 };
             buttonStyle = PauseMenu.RedButton();
             quitStyle = new GUIStyle(buttonStyle) { fontSize = 12 };
             quitStyle.normal.background = Solid(new Color(0.1f, 0.12f, 0.24f, 0.9f));

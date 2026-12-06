@@ -53,9 +53,10 @@ namespace SnowGame
             player.source.Play();
         }
 
-        public static void SetPaused(bool paused) => Instance.source.volume = paused ? PausedVolume : Volume;
+        public static void SetPhase(RoundPhase phase)
+        {
+            Instance.source.volume = phase == RoundPhase.Result ? 0f : phase == RoundPhase.Paused ? PausedVolume : Volume;
+        }
 
-        // For the last 10 seconds of a round: 1.1 speeds the track up by 10 %.
-        public static void SetTempo(float pitch) => Instance.source.pitch = pitch;
     }
 }
